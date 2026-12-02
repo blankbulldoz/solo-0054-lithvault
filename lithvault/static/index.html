@@ -26,7 +26,7 @@
       <button id="tab-maintenance" type="button" role="tab" aria-selected="false" aria-controls="maintenance" tabindex="-1">维护</button>
     </nav>
     <section id="objects" role="tabpanel" aria-labelledby="tab-objects" class="panel workspace">
-      <div class="section-title"><div><h2>对象版本</h2><p>按对象键查看当前版本与发布历史。</p></div><button class="primary" id="show-upload">上传对象</button></div>
+      <div class="section-title"><div><h2>对象版本</h2><p>按对象键查看当前版本与发布历史；空间索引与对应数据可组成一批同时发布。</p></div><div class="actions"><button class="secondary" id="show-group" type="button">成组发布</button><button class="primary" id="show-upload">上传对象</button></div></div>
       <p class="notice" id="upload-session" hidden></p>
       <dialog id="upload-dialog">
         <form id="upload-form">
@@ -35,6 +35,18 @@
           <label>选择二进制数据<input name="file" type="file" required></label>
           <p>文件上限 8 MiB。发布完成前，当前版本继续可读。</p>
           <button type="submit" class="primary">分块上传并发布</button>
+        </form>
+      </dialog>
+      <dialog id="group-dialog">
+        <form id="group-form">
+          <div class="section-title"><h2>成组发布</h2><button type="button" class="quiet" id="close-group">关闭</button></div>
+          <p class="group-hint">每个对象各自分块接收，全部收齐后在一个元数据事务中同时换代。若某个对象头在期间被独立发布换代，整组不会生效，各会话已接收内容与原对象头保留，可按提示重试。</p>
+          <label>批次名称（可选）<input id="group-name" maxlength="80" placeholder="例如 冬季测绘索引与数据"></label>
+          <div id="group-rows" class="group-rows"></div>
+          <button type="button" class="secondary" id="add-group-row">再加一个对象</button>
+          <p class="notice" id="group-progress" hidden></p>
+          <div id="group-report" class="group-report" hidden></div>
+          <button type="submit" class="primary" id="group-submit">分块上传并同批发布</button>
         </form>
       </dialog>
       <div id="object-table"></div>

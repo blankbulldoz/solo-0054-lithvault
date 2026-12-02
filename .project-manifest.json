@@ -33,6 +33,12 @@
       "responsibility": "会话、块序号与提交回执"
     },
     {
+      "id": "groups",
+      "name": "成组同批发布",
+      "path": "lithvault/groups.py",
+      "responsibility": "多会话原子提交、组回执与重试占用区分"
+    },
+    {
       "id": "versions",
       "name": "版本与对象头",
       "path": "lithvault/versioning.py",
@@ -131,6 +137,29 @@
         "http",
         "catalog",
         "store",
+        "uploads",
+        "versions",
+        "blocks"
+      ]
+    },
+    {
+      "id": "group",
+      "name": "成组同批发布",
+      "entry": "POST /api/groups/{id}/publish",
+      "success": "组内全部对象在一个事务中同时换代，重试已完成组回放原回执",
+      "failure": "未收齐、共享块不可用或竞争头占用时整组回滚并保留会话与原头",
+      "steps": [
+        "把多个已分块接收的会话组成发布组并记录各键基线",
+        "单事务校验齐备性、块可用性与全部对象头基线，共享块去重探测",
+        "一次性写入组内全部版本并切换对象头、标记会话与组回执",
+        "重试区分已完成组回放与后来另组占用键的结构化冲突"
+      ],
+      "verification": "python3 examples/field_walk.py group",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "groups",
         "uploads",
         "versions",
         "blocks"

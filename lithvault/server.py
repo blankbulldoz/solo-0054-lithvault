@@ -13,7 +13,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             response = route(self.server.store, self.command, Request(self))
         except VaultError as exc:
-            response = json_data({'error': str(exc)}, exc.status)
+            payload = {'error': str(exc)}
+            if exc.code:
+                payload['code'] = exc.code
+            if exc.details is not None:
+                payload['details'] = exc.details
+            response = json_data(payload, exc.status)
         except (OSError, sqlite3.Error):
             logging.exception('归档仓操作失败')
             response = json_data({'error': '存储暂时不可用，请检查磁盘和元数据目录后重试'}, 503)

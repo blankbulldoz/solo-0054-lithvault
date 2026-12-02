@@ -1,5 +1,6 @@
 import { notice, run, select } from './components.js';
 import { bindUpload, renderObjects } from './objects.js';
+import { bindGroupPublish } from './groups.js';
 import { bindPoints, renderPoints } from './points.js';
 import { bindMaintenance, renderUsage } from './maintenance.js';
 
@@ -38,6 +39,7 @@ for (const [index, tab] of tabs.entries()) {
 }
 select('#refresh').onclick = (event) => run(event.currentTarget, refresh);
 bindUpload(refresh);
+bindGroupPublish(refresh);
 bindPoints(refresh);
 bindMaintenance(refresh);
 refresh().catch((error) => notice(error.message, true));

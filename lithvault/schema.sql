@@ -25,6 +25,23 @@ CREATE TABLE IF NOT EXISTS upload_parts (
     digest TEXT NOT NULL REFERENCES blocks(digest), PRIMARY KEY(upload, ordinal)
 );
 CREATE INDEX IF NOT EXISTS upload_block_ref ON upload_parts(digest);
+CREATE TABLE IF NOT EXISTS publish_groups (
+    id TEXT PRIMARY KEY,
+    name TEXT,
+    status TEXT NOT NULL CHECK (status IN ('open','published','aborted')),
+    receipt TEXT
+);
+CREATE TABLE IF NOT EXISTS group_members (
+    group_id TEXT NOT NULL REFERENCES publish_groups(id) ON DELETE CASCADE,
+    ordinal INTEGER NOT NULL,
+    upload TEXT NOT NULL REFERENCES uploads(id),
+    key TEXT NOT NULL,
+    base INTEGER NOT NULL,
+    PRIMARY KEY (group_id, ordinal),
+    UNIQUE (group_id, upload),
+    UNIQUE (upload)
+);
+CREATE INDEX IF NOT EXISTS group_member_group ON group_members(group_id, ordinal);
 CREATE TABLE IF NOT EXISTS checkpoints (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('active','retired'))

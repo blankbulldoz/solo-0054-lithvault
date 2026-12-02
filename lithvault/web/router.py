@@ -2,6 +2,7 @@ from pathlib import Path
 import re
 
 from ..errors import Missing
+from . import groups as group_web
 from . import maintenance, objects, snapshots
 from .response import Response
 
@@ -13,6 +14,10 @@ API = [
     ('PUT', r'/uploads/([a-f0-9]{32})/parts/([0-9]{1,3})', objects.stage),
     ('POST', r'/uploads/([a-f0-9]{32})/publish', objects.publish),
     ('POST', r'/uploads/([a-f0-9]{32})/abort', objects.abort),
+    ('POST', '/groups', group_web.create),
+    ('GET', r'/groups/([a-f0-9]{32})', group_web.detail),
+    ('POST', r'/groups/([a-f0-9]{32})/publish', group_web.publish),
+    ('POST', r'/groups/([a-f0-9]{32})/cancel', group_web.cancel),
     ('GET', '/objects', objects.heads),
     ('GET', '/objects/history', objects.history),
     ('POST', '/objects/remove', objects.remove),
