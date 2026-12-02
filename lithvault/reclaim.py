@@ -3,20 +3,20 @@ from .identity import fingerprint, token
 from .reachability import candidates
 
 
-def plan(db, volumes):
-    result = candidates(db, volumes)
+def plan(db, volumes, now):
+    result = candidates(db, volumes, now)
     selected = token()
     db.execute("INSERT INTO plans VALUES(?,?,'ready')", (selected, fingerprint(result)))
     return {'id': selected, **result, 'bytes': sum(sum(row['locations'].values()) for row in result['blocks'])}
 
 
-def sweep(db, volumes, selected):
+def sweep(db, volumes, selected, now):
     plan = db.execute('SELECT * FROM plans WHERE id=?', (selected,)).fetchone()
     if not plan:
         raise Missing('回收计划不存在')
     if plan['status'] == 'applied':
         return {'id': selected, 'state': 'applied'}
-    result = candidates(db, volumes)
+    result = candidates(db, volumes, now)
     if plan['basis'] != fingerprint(result):
         raise Conflict('回收对象或磁盘位置已变化，请重新预览')
     db.executemany('DELETE FROM versions WHERE id=?', [(v,) for v in result['versions']])

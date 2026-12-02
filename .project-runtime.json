@@ -79,6 +79,14 @@
     {
       "workflow_id": "bundle",
       "command": "python3 examples/field_walk.py bundle"
+    },
+    {
+      "workflow_id": "undo",
+      "command": "python3 examples/field_walk.py undo"
+    },
+    {
+      "workflow_id": "undo-window",
+      "command": "python3 examples/field_walk.py undo-window"
     }
   ]
 }

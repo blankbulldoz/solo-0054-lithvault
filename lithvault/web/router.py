@@ -16,6 +16,8 @@ API = [
     ('GET', '/objects', objects.heads),
     ('GET', '/objects/history', objects.history),
     ('POST', '/objects/remove', objects.remove),
+    ('POST', '/objects/undo', objects.restore),
+    ('GET', '/objects/undo-grants', objects.grants),
     ('GET', '/objects/content', objects.content),
     ('GET', '/checkpoints', snapshots.list_points),
     ('POST', '/checkpoints', snapshots.freeze),

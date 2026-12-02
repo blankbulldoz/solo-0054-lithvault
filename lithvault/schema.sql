@@ -42,3 +42,9 @@ CREATE TABLE IF NOT EXISTS plans (
     id TEXT PRIMARY KEY, basis TEXT NOT NULL, status TEXT NOT NULL,
     CHECK (status IN ('ready','applied'))
 );
+CREATE TABLE IF NOT EXISTS undo_grants (
+    token TEXT PRIMARY KEY, key TEXT NOT NULL, marker_version INTEGER NOT NULL,
+    restore_version INTEGER NOT NULL, issued_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('active','spent','superseded'))
+);
+CREATE INDEX IF NOT EXISTS undo_grants_lookup ON undo_grants(key, status);

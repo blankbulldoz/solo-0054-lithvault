@@ -1,5 +1,6 @@
-from .. import reads, uploads, versioning
+from .. import reads, undo, uploads, versioning
 from ..config import BLOCK_LIMIT
+from ..errors import VaultError
 from .input import integer
 from .response import download, json_data
 
@@ -36,7 +37,21 @@ def history(store, request):
 
 def remove(store, request):
     data = request.json()
-    return json_data(store.call(versioning.remove, data.get('key'), integer(data.get('version')), write=True))
+    return json_data(store.call(versioning.remove, data.get('key'), integer(data.get('version')),
+                                store.now(), write=True))
+
+
+def restore(store, request):
+    data = request.json()
+    token = data.get('token')
+    if not isinstance(token, str) or not token:
+        raise VaultError('撤销操作需要凭据 token')
+    return json_data(store.call(undo.spend, token, store.now(), write=True))
+
+
+def grants(store, request):
+    with store.catalog.session() as db:
+        return json_data(undo.active(db, store.now(), request.query('key')))
 
 
 def content(store, request):

@@ -76,6 +76,25 @@ def remove(call, key, version, expected=200):
     return post(call, '/objects/remove', {'key': key, 'version': version}, expected)
 
 
+def undo(call, token, expected=200):
+    return post(call, '/objects/undo', {'token': token}, expected)
+
+
+def grants(call, key):
+    return call('/objects/undo-grants?' + urlencode({'key': key}))
+
+
+class FakeClock:
+    def __init__(self):
+        self.moment = 1_000_000.0
+
+    def __call__(self):
+        return self.moment
+
+    def advance(self, seconds):
+        self.moment += seconds
+
+
 def seed(call):
     a = publish(call, A, [SHARED, OLD, SHARED])
     b = publish(call, B, [SHARED, TAIL])
@@ -102,18 +121,19 @@ def local_vault():
             ThreadingHTTPServer.__init__(self, address, Quiet)
 
     with TemporaryDirectory(prefix='lithvault-walk-') as root:
-        store = Store(Layout.at(root))
+        clock = FakeClock()
+        store = Store(Layout.at(root), clock=clock)
         with LocalServer(('127.0.0.1', 0), store) as server:
             thread = Thread(target=server.serve_forever, kwargs={'poll_interval': .05})
             thread.start()
             try:
-                yield client(f'http://127.0.0.1:{server.server_port}'), store.volumes
+                yield client(f'http://127.0.0.1:{server.server_port}'), store.volumes, clock
             finally:
                 server.shutdown()
                 thread.join()
 
 
-def exercise(call, volumes, flow):
+def exercise(call, volumes, clock, flow):
     a, b, c, before, later, b2, after = seed(call)
     point = f'/checkpoints/{before}'
     shared = digest(SHARED)
@@ -157,6 +177,7 @@ def exercise(call, volumes, flow):
         assert call(point)['locks'] == ['介质验证']
         if flow == 'retire':
             post(call, point + '/holds', {'name': '介质验证', 'enabled': False})
+            clock.advance(901)
             assert post(call, point + '/retire')['status'] == 'retired'
             assert a in post(call, '/reclaim', expected=201)['versions']
     elif flow == 'compare':
@@ -200,6 +221,7 @@ def exercise(call, volumes, flow):
         assert not volumes.path('primary', shared).exists()
     elif flow in ('plan', 'sweep'):
         post(call, point + '/retire')
+        clock.advance(901)  # let the undo window of the seeded delete marker lapse
         old = post(call, '/reclaim', expected=201)
         assert [x['digest'] for x in old['blocks']] == [digest(OLD)]
         assert {a, b, c}.issubset(old['versions']) and shared not in [x['digest'] for x in old['blocks']]
@@ -229,9 +251,65 @@ def exercise(call, volumes, flow):
                 assert digest(data) == obj['sha256'] and data == read(call, obj['key'], version=obj['version'])
         volumes.path('mirror', shared).unlink()
         call(point + '/bundle', expected=503)
+    elif flow == 'undo':
+        # 连续删除标记：旧凭据被新标记取代；撤销恢复准确的删除前版本，即使中间插入过发布。
+        first = publish(call, A, [SHARED, OLD, SHARED])
+        marker_one = remove(call, A, first)
+        assert read(call, A, 404)
+        middle = publish(call, A, [SHARED, NEW])  # 另一次发布插入删除与撤销之间
+        second_marker = remove(call, A, middle)
+        # 旧撤销凭据不能盖过新头
+        undo(call, marker_one['undo']['token'], 409)
+        active_grants = grants(call, A)
+        assert len(active_grants) == 1 and active_grants[0]['token'] == second_marker['undo']['token']
+        restored = undo(call, second_marker['undo']['token'])
+        assert restored['version'] == middle and read(call, A) == SHARED + NEW
+        # 凭据一次性：重复使用被拒
+        undo(call, second_marker['undo']['token'], 409)
+        # 新对象与旧对象隐含共享内容：再删一次并撤销，共享块始终保留
+        marker = remove(call, A, middle)
+        preview = post(call, '/reclaim', expected=201)
+        assert {digest(SHARED), digest(NEW)} not in {row['digest'] for row in preview['blocks']}
+        assert middle not in preview['versions']
+        undo(call, marker['undo']['token'])
+        assert read(call, A) == SHARED + NEW
+        # 撤销窗口到期：凭据失效，旧版本重新获得回收资格
+        clock.advance(901)
+        assert grants(call, A) == []
+        undo(call, marker['undo']['token'], 409)
+        aged = post(call, '/reclaim', expected=201)
+        assert first in aged['versions']
+    elif flow == 'undo-window':
+        # 临近到期执行预览和撤销：窗口内物理根受保护，到期后恢复原回收资格。
+        private = b'marble' * 220
+        window_key = '临桶/窗口.bin'
+        version_one = publish(call, window_key, [private])
+        marker = remove(call, window_key, version_one)
+        token_value = marker['undo']['token']
+        # 窗口内：版本与块都不是回收候选，物理根保留
+        inside = post(call, '/reclaim', expected=201)
+        assert version_one not in inside['versions']
+        assert digest(private) not in {row['digest'] for row in inside['blocks']}
+        assert volumes.path('primary', digest(private)).exists()
+        # 逼近到期边界前一刻撤销仍然成功，恢复删除前准确版本
+        clock.advance(899)
+        restored = undo(call, token_value)
+        assert restored['version'] == version_one and read(call, window_key) == private
+        # 另一轮：到期瞬间撤销被拒，预览可回收该版本与独有块，执行回收后物理块消失
+        again = remove(call, window_key, version_one)
+        clock.advance(900)
+        undo(call, again['undo']['token'], 409)
+        preview = post(call, '/reclaim', expected=201)
+        assert version_one in preview['versions']
+        tail_digest = digest(private)
+        assert tail_digest in {row['digest'] for row in preview['blocks']}
+        applied = post(call, f"/reclaim/{preview['id']}/apply")
+        assert applied['deleted_blocks'] >= 1 and not volumes.path('primary', tail_digest).exists()
+        # 旧版本清单已由回收移除后，凭据无法恢复不存在的版本
+        undo(call, again['undo']['token'], 409)
 
 
-FLOWS = ('stage','publish','read','remove','checkpoint','retire','compare','hold','abort','mirror','scrub','heal','plan','sweep','usage','bundle')
+FLOWS = ('stage','publish','read','remove','checkpoint','retire','compare','hold','abort','mirror','scrub','heal','plan','sweep','usage','bundle','undo','undo-window')
 
 
 def main():
@@ -246,8 +324,8 @@ def main():
         print('已导入样例', seed(call))
         return
     for flow in FLOWS if args.flow == 'all' else (args.flow,):
-        with local_vault() as (call, volumes):
-            exercise(call, volumes, flow)
+        with local_vault() as (call, volumes, clock):
+            exercise(call, volumes, clock, flow)
             print(f'{flow}：通过')
 
 

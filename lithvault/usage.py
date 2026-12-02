@@ -2,9 +2,9 @@ from .reachability import live_blocks
 from .versioning import current
 
 
-def measure(db, volumes):
+def measure(db, volumes, now):
     inventory = volumes.inventory()
-    live = live_blocks(db)
+    live = live_blocks(db, now)
     return {
         'head_bytes': sum(row['bytes'] for row in current(db)),
         'retained_block_bytes': sum(size for key, size in db.execute('SELECT digest,size FROM blocks') if key in live),

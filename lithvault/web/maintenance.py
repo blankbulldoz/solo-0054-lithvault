@@ -3,7 +3,7 @@ from .response import json_data
 
 
 def measure(store, request):
-    return json_data(store.call(usage.measure, physical=True))
+    return json_data(store.call(usage.measure, store.now(), physical=True))
 
 
 def heal(store, request):
@@ -15,8 +15,8 @@ def heal(store, request):
 
 
 def plan(store, request):
-    return json_data(store.call(reclaim.plan, physical=True), 201)
+    return json_data(store.call(reclaim.plan, store.now(), physical=True), 201)
 
 
 def sweep(store, request, selected):
-    return json_data(store.call(reclaim.sweep, selected, physical=True))
+    return json_data(store.call(reclaim.sweep, selected, store.now(), physical=True))

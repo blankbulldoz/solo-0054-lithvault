@@ -1,3 +1,4 @@
+from . import undo
 from .catalog import records
 from .errors import Conflict, Missing
 from .identity import fingerprint, key_name
@@ -19,12 +20,14 @@ def write_version(db, key, blocks, *, deleted=False):
     return version
 
 
-def remove(db, key, expected):
+def remove(db, key, expected, now):
     key = key_name(key)
     current = version(db, key)
     if current['id'] != expected:
         raise Conflict('对象头已更新，请重新选择')
-    return {'version': write_version(db, key, [], deleted=True), 'key': key}
+    marker = write_version(db, key, [], deleted=True)
+    credential = undo.issue(db, key, marker, expected, now)
+    return {'version': marker, 'key': key, 'undo': credential}
 
 
 def version(db, key, selected=None):

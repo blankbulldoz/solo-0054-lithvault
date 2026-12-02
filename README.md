@@ -23,7 +23,9 @@ python3 -m lithvault --data .lithvault --port 8746
 | `/api/uploads/{id}/publish`、`/abort` | `POST` 发布或中止。重复发布返回原版本号。 |
 | `/api/objects`、`/api/objects/history?key=…` | `GET` 查询对象头和历史。|
 | `/api/objects/content?key=…` | `GET` 下载，可指定 `version`、`start` 和 `end`。范围是半开字节区间，响应包含实际版本编号。|
-| `/api/objects/remove` | `POST` 提交 `key`、`version` 写入删除标记。|
+| `/api/objects/remove` | `POST` 提交 `key`、`version` 写入删除标记，返回含 `undo` 撤销凭据（含 `token` 与到期时间）。|
+| `/api/objects/undo` | `POST` 提交撤销 `token`，在撤销窗口内把对象头恢复到删除前版本。窗口到期、凭据陈旧或对象头已更新返回 `409`。|
+| `/api/objects/undo-grants?key=…` | `GET` 查询键上仍在撤销窗口内的凭据。|
 | `/api/checkpoints`、`/api/checkpoints/{id}` | 查询清单，或以 `POST /api/checkpoints` 提交 `name` 冻结。 |
 | `/api/checkpoints/compare?before=…&after=…` | `GET` 比较冻结清单。同内容清单再发布与对象无变化分别呈现。|
 | `/api/checkpoints/{id}/holds`、`/retire`、`/mirror` | `POST` 变更保留锁、退役或补齐镜像。保留锁提交 `name`、`enabled`。|
