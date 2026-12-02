@@ -1,0 +1,581 @@
+{
+  "name": "large_heuristic",
+  "description": "30 个对象超过精确阈值，密度贪心给出可执行方案并报告理论上界差距",
+  "blocks": [
+    {
+      "seed": "bulk-block-00",
+      "size": 10,
+      "digest": "48727b3227a9d48845f9fa3dda64ff064b23d1c9aba7a93b0d86c7268fd93b2e"
+    },
+    {
+      "seed": "bulk-block-01",
+      "size": 15,
+      "digest": "48852df9e55ff38611c321777040915e5a710be2237a9d9ec9cc1dc74bffee44"
+    },
+    {
+      "seed": "bulk-block-02",
+      "size": 20,
+      "digest": "da8d959f24e7d62e546f7c37f8fb8fb33ee1587fd1d56e1a3df92bcf331b2dae"
+    },
+    {
+      "seed": "bulk-block-03",
+      "size": 25,
+      "digest": "5116975f18840be9439b415c3055e967493033db43e79d964a071051db17dcb2"
+    },
+    {
+      "seed": "bulk-block-04",
+      "size": 30,
+      "digest": "878c09999acd6b933740f48f3055a6a4046d6322aba3598b77713d5c0a136064"
+    },
+    {
+      "seed": "bulk-block-05",
+      "size": 35,
+      "digest": "c75943bce0965f24f6937da41cbecbe2139616c4ff976d25091832fa11db2789"
+    },
+    {
+      "seed": "bulk-block-06",
+      "size": 40,
+      "digest": "15aa29cdbd48428c274d79dcd0237e654414002d5cca4ee3a438bee7586c01d7"
+    },
+    {
+      "seed": "bulk-block-07",
+      "size": 10,
+      "digest": "b7870b71d317b39ab3f5b77d18f56d6b2c4f8cfe25fa6e2a157ad23180f9a756"
+    },
+    {
+      "seed": "bulk-block-08",
+      "size": 15,
+      "digest": "9b881eb2d75921759525ac729eb06c550a5c506ab2cdf13ea175f99ed9356a1d"
+    },
+    {
+      "seed": "bulk-block-09",
+      "size": 20,
+      "digest": "2d09ea005116d8b0ad038004401b9a04bbf51484838a8603e089ef1c8eef3b71"
+    },
+    {
+      "seed": "bulk-block-10",
+      "size": 25,
+      "digest": "bbb2be13e98b7a21db62220bdebec31123f098c0de4f72c63e79a9eb12e842a8"
+    },
+    {
+      "seed": "bulk-block-11",
+      "size": 30,
+      "digest": "42cb83170d19d7c949fe8b5021c84bcdf9cf445de741316a5e0c96479a9f2f3e"
+    },
+    {
+      "seed": "bulk-block-12",
+      "size": 35,
+      "digest": "ea60ec220face265c5f5b816f4464e3254b583f747439c5cc289b1bb53abfb9e"
+    },
+    {
+      "seed": "bulk-block-13",
+      "size": 40,
+      "digest": "365e0c2b9a94e1bc3cb84ed766a715e80766c713693372f8efd0a82eb69e49cd"
+    },
+    {
+      "seed": "bulk-block-14",
+      "size": 10,
+      "digest": "306f117b28c8547eed4a7baf6191e7bee677d6d70c6d6a355d6ade961cc22acb"
+    },
+    {
+      "seed": "bulk-block-15",
+      "size": 15,
+      "digest": "3e6cc7bfe11752dc8bb17cccbfaec5458699da19a6a9d7fc7629ec2ab4c35f11"
+    },
+    {
+      "seed": "bulk-block-16",
+      "size": 20,
+      "digest": "5f4404b8b6f1bbd8d40cc080f8f7798dfcad926f261cd0353654093bafd41a02"
+    },
+    {
+      "seed": "bulk-block-17",
+      "size": 25,
+      "digest": "02c85f806104c10665059cf62b1cd1e8d2f7427783a8a14eb7379ac837b6fa5f"
+    },
+    {
+      "seed": "bulk-block-18",
+      "size": 30,
+      "digest": "0765ba1a590825232e366da24ae6acbef86907243cdfdf435c7b8b9738233f83"
+    },
+    {
+      "seed": "bulk-block-19",
+      "size": 35,
+      "digest": "4d750b136602a4364286d4a62f84729426f79d9edafead51c117e640e4796d53"
+    },
+    {
+      "seed": "bulk-block-20",
+      "size": 40,
+      "digest": "6c7d0fc8ebb46c1e47245b0ef58b104576f4156e56ba09ac7e239420c74b4c75"
+    },
+    {
+      "seed": "bulk-block-21",
+      "size": 10,
+      "digest": "ee4b0c45cda86c9ea306d6ee90ef1dcd8771013f37a6f553bfa455365f1d71c5"
+    },
+    {
+      "seed": "bulk-block-22",
+      "size": 15,
+      "digest": "4f73a14ea2dd80a4738d9e8d489c7bcc83574e87f9e2805c1fa233959141a28c"
+    },
+    {
+      "seed": "bulk-block-23",
+      "size": 20,
+      "digest": "7b484cbd384332628e270855398c304e9b91ab577b95246bf8a0872af3cd9f14"
+    },
+    {
+      "seed": "bulk-block-24",
+      "size": 25,
+      "digest": "a4b053e9d8113e0f75d6d786496896a1cd45088177ac4bd885edb56c7298630e"
+    },
+    {
+      "seed": "bulk-block-25",
+      "size": 30,
+      "digest": "b33519ef5a5aff487acfc7172dbd1bc6911823c9472d265dfeebf1f083ac9523"
+    },
+    {
+      "seed": "bulk-block-26",
+      "size": 35,
+      "digest": "58ab27c0af5f8b81ed2252132e933adc89a381f4fae30a236363a42d4cfa3579"
+    },
+    {
+      "seed": "bulk-block-27",
+      "size": 40,
+      "digest": "302ffc72100941a244986a081b890966f6002c3e2d4f645d27176bbdf8330fce"
+    },
+    {
+      "seed": "bulk-block-28",
+      "size": 10,
+      "digest": "e90840b2089d5191e9604a8f977f60ec7c76c74b464c1c0f16882a25d3d5c11f"
+    },
+    {
+      "seed": "bulk-block-29",
+      "size": 15,
+      "digest": "6cde22200523e2b9ee1e520dd2f9cedc1a781644ebcbfacc260fa3b2ee7765e1"
+    },
+    {
+      "seed": "bulk-block-30",
+      "size": 20,
+      "digest": "5a5f7179c1ee1b4bea75ff41972494970eb5bc2ee6e49abf5bdc959c225e2af4"
+    },
+    {
+      "seed": "bulk-block-31",
+      "size": 25,
+      "digest": "2bb91c09f80321736ddae6ca3b8854be2f0a9d387c6b5e12918d129c91b6f752"
+    },
+    {
+      "seed": "bulk-block-32",
+      "size": 30,
+      "digest": "4cc94327133b809378c4ef446da0149bf9cb9cc34790a1b0778903d38a49ea91"
+    },
+    {
+      "seed": "bulk-block-33",
+      "size": 35,
+      "digest": "f40332e2987baec7e65217fb8522a5f391699fd18e7d11a560d14c479a84802d"
+    },
+    {
+      "seed": "bulk-block-34",
+      "size": 40,
+      "digest": "040f46b8a68400d6427d6443c071b8475b4cf065b6d72363f1c505df41fdcde2"
+    },
+    {
+      "seed": "bulk-block-35",
+      "size": 10,
+      "digest": "127de9b194f0770ebf70756274bd747356c3a8f5e65449a10ca645d25ade4912"
+    },
+    {
+      "seed": "bulk-block-36",
+      "size": 15,
+      "digest": "511d2b46663427dd95e1860174ac8b406fbd33d33606c5b7205abf7e7828d9ce"
+    },
+    {
+      "seed": "bulk-block-37",
+      "size": 20,
+      "digest": "71b80e1ae1e60389ba06e81dda6bc1494124be703e7f89e551706e802eb6137b"
+    },
+    {
+      "seed": "bulk-block-38",
+      "size": 25,
+      "digest": "112e5553762372325b7a87cea6e0cbff34f1c013fd95bb10ada8a9f8d36530db"
+    },
+    {
+      "seed": "bulk-block-39",
+      "size": 30,
+      "digest": "9d22367943e5148eb97ab043f16388af26d0fa5ec19213ce6d66a395298ed6ae"
+    },
+    {
+      "seed": "public-1",
+      "size": 40,
+      "digest": "a77c766b6be93fc74f93e741ee5464cf4e09abb2a3bea0afe26807d7b2d3e906"
+    },
+    {
+      "seed": "public-2",
+      "size": 35,
+      "digest": "26daba39f48b1a15b4190c28addf305910c426fbe3219b0a01a14541181ddea3"
+    },
+    {
+      "seed": "public-3",
+      "size": 25,
+      "digest": "d8bbefadd7cbd1b9d80952ee9633210f7eee48a6f03bfb2478485495adb2119d"
+    }
+  ],
+  "objects": [
+    {
+      "oid": "obj-00",
+      "weight": 10,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-00",
+        "bulk-block-01"
+      ]
+    },
+    {
+      "oid": "obj-01",
+      "weight": 23,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-03",
+        "bulk-block-08"
+      ]
+    },
+    {
+      "oid": "obj-02",
+      "weight": 36,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-06",
+        "bulk-block-15"
+      ]
+    },
+    {
+      "oid": "obj-03",
+      "weight": 49,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-09",
+        "bulk-block-22"
+      ]
+    },
+    {
+      "oid": "obj-04",
+      "weight": 62,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-12",
+        "bulk-block-29"
+      ]
+    },
+    {
+      "oid": "obj-05",
+      "weight": 75,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-15",
+        "bulk-block-36"
+      ]
+    },
+    {
+      "oid": "obj-06",
+      "weight": 88,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-18",
+        "bulk-block-03"
+      ]
+    },
+    {
+      "oid": "obj-07",
+      "weight": 101,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-21",
+        "bulk-block-10"
+      ]
+    },
+    {
+      "oid": "obj-08",
+      "weight": 17,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-24",
+        "bulk-block-17"
+      ]
+    },
+    {
+      "oid": "obj-09",
+      "weight": 30,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-27",
+        "bulk-block-24"
+      ]
+    },
+    {
+      "oid": "obj-10",
+      "weight": 43,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-30",
+        "bulk-block-31"
+      ]
+    },
+    {
+      "oid": "obj-11",
+      "weight": 56,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-33",
+        "bulk-block-38"
+      ]
+    },
+    {
+      "oid": "obj-12",
+      "weight": 69,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-36",
+        "bulk-block-05"
+      ]
+    },
+    {
+      "oid": "obj-13",
+      "weight": 82,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-39",
+        "bulk-block-12"
+      ]
+    },
+    {
+      "oid": "obj-14",
+      "weight": 95,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-02",
+        "bulk-block-19"
+      ]
+    },
+    {
+      "oid": "obj-15",
+      "weight": 11,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-05",
+        "bulk-block-26"
+      ]
+    },
+    {
+      "oid": "obj-16",
+      "weight": 24,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-08",
+        "bulk-block-33"
+      ]
+    },
+    {
+      "oid": "obj-17",
+      "weight": 37,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-11",
+        "bulk-block-00"
+      ]
+    },
+    {
+      "oid": "obj-18",
+      "weight": 50,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-14",
+        "bulk-block-07"
+      ]
+    },
+    {
+      "oid": "obj-19",
+      "weight": 63,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-17",
+        "bulk-block-14"
+      ]
+    },
+    {
+      "oid": "obj-20",
+      "weight": 76,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-20",
+        "bulk-block-21"
+      ]
+    },
+    {
+      "oid": "obj-21",
+      "weight": 89,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-23",
+        "bulk-block-28"
+      ]
+    },
+    {
+      "oid": "obj-22",
+      "weight": 102,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-26",
+        "bulk-block-35"
+      ]
+    },
+    {
+      "oid": "obj-23",
+      "weight": 18,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-29",
+        "bulk-block-02"
+      ]
+    },
+    {
+      "oid": "obj-24",
+      "weight": 31,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-32",
+        "bulk-block-09"
+      ]
+    },
+    {
+      "oid": "obj-25",
+      "weight": 44,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-35",
+        "bulk-block-16"
+      ]
+    },
+    {
+      "oid": "obj-26",
+      "weight": 57,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-38",
+        "bulk-block-23"
+      ]
+    },
+    {
+      "oid": "obj-27",
+      "weight": 70,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-01",
+        "bulk-block-30"
+      ]
+    },
+    {
+      "oid": "obj-28",
+      "weight": 83,
+      "blocks": [
+        "public-1",
+        "public-2",
+        "bulk-block-04",
+        "bulk-block-37"
+      ]
+    },
+    {
+      "oid": "obj-29",
+      "weight": 96,
+      "blocks": [
+        "public-1",
+        "public-3",
+        "bulk-block-07",
+        "bulk-block-04"
+      ]
+    }
+  ],
+  "primary": {
+    "valid": [
+      "bulk-block-00",
+      "bulk-block-01",
+      "bulk-block-02",
+      "bulk-block-03",
+      "bulk-block-04",
+      "bulk-block-05",
+      "bulk-block-06",
+      "bulk-block-07",
+      "bulk-block-08",
+      "bulk-block-09",
+      "bulk-block-10",
+      "bulk-block-11",
+      "bulk-block-12",
+      "bulk-block-13",
+      "bulk-block-14",
+      "bulk-block-15",
+      "bulk-block-16",
+      "bulk-block-17",
+      "bulk-block-18",
+      "bulk-block-19",
+      "bulk-block-20",
+      "bulk-block-21",
+      "bulk-block-22",
+      "bulk-block-23",
+      "bulk-block-24",
+      "bulk-block-25",
+      "bulk-block-26",
+      "bulk-block-27",
+      "bulk-block-28",
+      "bulk-block-29",
+      "bulk-block-30",
+      "bulk-block-31",
+      "bulk-block-32",
+      "bulk-block-33",
+      "bulk-block-34",
+      "bulk-block-35",
+      "bulk-block-36",
+      "bulk-block-37",
+      "bulk-block-38",
+      "bulk-block-39",
+      "public-1",
+      "public-2",
+      "public-3"
+    ],
+    "corrupt": [],
+    "unreadable": [],
+    "missing": []
+  },
+  "mirror": {
+    "valid": [
+      "public-1"
+    ],
+    "missing": []
+  },
+  "budget": 300,
+  "exact_limit": 24
+}

@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 
 from ..errors import Missing
-from . import maintenance, objects, snapshots
+from . import maintenance, mirror_plans, objects, snapshots
 from .response import Response
 
 STATIC = Path(__file__).resolve().parents[1] / 'static'
@@ -30,6 +30,8 @@ API = [
     ('POST', '/heal', maintenance.heal),
     ('POST', '/reclaim', maintenance.plan),
     ('POST', r'/reclaim/([a-f0-9]{32})/apply', maintenance.sweep),
+    ('POST', '/mirror-plans', mirror_plans.preview),
+    ('POST', r'/mirror-plans/([a-f0-9]{32})/apply', mirror_plans.apply),
 ]
 
 

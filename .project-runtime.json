@@ -79,6 +79,18 @@
     {
       "workflow_id": "bundle",
       "command": "python3 examples/field_walk.py bundle"
+    },
+    {
+      "workflow_id": "mirror-plan-tests",
+      "command": "python3 -I run_tests.py"
+    },
+    {
+      "workflow_id": "mirror-plan-properties",
+      "command": "python3 -I tests/property_checks.py"
+    },
+    {
+      "workflow_id": "mirror-plan-drift",
+      "command": "python3 -I examples/drift_walk.py"
     }
   ]
 }

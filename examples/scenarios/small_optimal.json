@@ -1,0 +1,83 @@
+{
+  "name": "small_optimal",
+  "description": "小样本：逐权重放置仅得 A=100；联合挑选 B+C=160 经分支限界证实最优",
+  "blocks": [
+    {
+      "seed": "s1",
+      "size": 100,
+      "digest": "4b0c7410e0a4a3e6749eb6e2e1d04e6d270dd701ea8b50cc3584abcb683897b2"
+    },
+    {
+      "seed": "s2",
+      "size": 40,
+      "digest": "814276c247b5eb61bd3a5dfc6b6170067d2a7e76dcf9062506219364311fa28a"
+    },
+    {
+      "seed": "a",
+      "size": 30,
+      "digest": "9df4041573b9bc836615b557d4f460600ca27d7ae5bf4ceb58317f87b11cac36"
+    },
+    {
+      "seed": "b",
+      "size": 50,
+      "digest": "be1dbe432f204fd8b7aa14455271d47caf84ca657fbbc835acb3f1f255d55e80"
+    },
+    {
+      "seed": "c",
+      "size": 60,
+      "digest": "02bd24ae0a1378c46d869e0101ccc0b68d595549f174eb7ba987b0f79fc0ee93"
+    }
+  ],
+  "objects": [
+    {
+      "oid": "A",
+      "weight": 100,
+      "blocks": [
+        "s1",
+        "a"
+      ]
+    },
+    {
+      "oid": "B",
+      "weight": 90,
+      "blocks": [
+        "s1",
+        "b"
+      ]
+    },
+    {
+      "oid": "C",
+      "weight": 70,
+      "blocks": [
+        "s2",
+        "c"
+      ]
+    },
+    {
+      "oid": "D",
+      "weight": 60,
+      "blocks": [
+        "s2",
+        "a"
+      ]
+    }
+  ],
+  "primary": {
+    "valid": [
+      "s1",
+      "s2",
+      "a",
+      "b",
+      "c"
+    ],
+    "corrupt": [],
+    "unreadable": [],
+    "missing": []
+  },
+  "mirror": {
+    "valid": [],
+    "missing": []
+  },
+  "budget": 150,
+  "exact_limit": 24
+}

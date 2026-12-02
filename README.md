@@ -30,6 +30,8 @@ python3 -m lithvault --data .lithvault --port 8746
 | `/api/checkpoints/{id}/scrub`、`/bundle` | `GET` 校验盘位或下载带独立清单的恢复 ZIP。|
 | `/api/usage`、`/api/heal` | 查询用量或提交 `digest`、`target` 修复指定位置。|
 | `/api/reclaim`、`/api/reclaim/{id}/apply` | `POST` 预览回收或确认执行。|
+| `/api/mirror-plans` | `POST` 提交 `budget` 与 `[{version, weight}]` 预览镜像应急复制计划，返回恢复总权重、实写预算、未入选原因与最优性标记。|
+| `/api/mirror-plans/{id}/apply` | `POST` 执行前重新核验块与预算；盘面漂移默认重规划，`{"strict": true}` 时返回 `409`。|
 
 冲突返回 `409`，范围错误返回 `416`，没有任何可信副本时返回 `503`。JSON 写入使用 `Content-Type: application/json`。
 
@@ -41,3 +43,14 @@ python3 examples/field_walk.py all
 ```
 
 样例从 `测绘/北岭.bin`、`铸造/蓝晶.bin` 和 `测绘/旧轨.bin` 生成含重复块、独有块和跨版本历史的对象。`all` 可替换为 `.project-runtime.json` 中任一工作流编号。需要人工观察浏览器时，用 `python3 examples/field_walk.py seed --url http://127.0.0.1:8746` 可填充专门用于演练的空仓。自动化测试套件暂缓。
+
+## 镜像应急计划演练
+
+镜像盘空间不足时按恢复权重挑选复制对象的独立工具与说明见 [MIRROR_PLAN.md](MIRROR_PLAN.md)。隔离模式运行，不接触真实归档：
+
+```sh
+python3 -I run_tests.py                 # 单元与 HTTP 集成测试
+python3 -I tests/property_checks.py     # 随机实例对照暴力枚举的上界/最优性核验
+python3 -I examples/drift_walk.py       # 预览后盘面变化的重规划全链路
+python3 -I run_mirrorplan.py preview --scenario examples/scenarios/small_optimal.json --workdir /tmp/drv
+```

@@ -1,0 +1,117 @@
+{
+  "name": "shared_drift",
+  "description": "共享块与坏块场景；演练在预览后把 tier1 在主盘改为损坏触发重规划",
+  "blocks": [
+    {
+      "seed": "core",
+      "size": 60,
+      "digest": "389bbf97597de9854df03e09601d35708d4b8fa5102901e0fb1109bfa2b9cfab"
+    },
+    {
+      "seed": "tier1",
+      "size": 30,
+      "digest": "ff2980fbf93012a56841d04c908e78702abdb040cbef01037573578ccbde51ea"
+    },
+    {
+      "seed": "tier2",
+      "size": 20,
+      "digest": "f4afce6ec2f81250f106c68ef90d7ce70bef025baea5d2781c577a072295838c"
+    },
+    {
+      "seed": "x",
+      "size": 25,
+      "digest": "1ff9af04ac8323bc9416d1697d7d80218e8395c3bcca86823bd926ca523ad3d3"
+    },
+    {
+      "seed": "y",
+      "size": 25,
+      "digest": "c8837cc4758a4b85bb08eac2a903c382cecd94cd1a6efc9b60fd8061e69d51f0"
+    },
+    {
+      "seed": "z",
+      "size": 40,
+      "digest": "27e2a0b940cd0f120d4096bdf941dfdb6b2501a38a1880a857ee3e8ec2346996"
+    },
+    {
+      "seed": "bad",
+      "size": 30,
+      "digest": "4d17e8710e5088bc06059d304fc23e14543f9e1fbb63a88658ef1b6af1dbd9c7"
+    }
+  ],
+  "objects": [
+    {
+      "oid": "svc-1",
+      "weight": 80,
+      "blocks": [
+        "core",
+        "tier1",
+        "x"
+      ]
+    },
+    {
+      "oid": "svc-2",
+      "weight": 70,
+      "blocks": [
+        "core",
+        "tier1",
+        "y"
+      ]
+    },
+    {
+      "oid": "svc-3",
+      "weight": 55,
+      "blocks": [
+        "core",
+        "tier2",
+        "x"
+      ]
+    },
+    {
+      "oid": "svc-4",
+      "weight": 40,
+      "blocks": [
+        "core",
+        "tier2"
+      ]
+    },
+    {
+      "oid": "svc-5",
+      "weight": 35,
+      "blocks": [
+        "tier2",
+        "z"
+      ]
+    },
+    {
+      "oid": "svc-bad",
+      "weight": 99,
+      "blocks": [
+        "core",
+        "bad"
+      ]
+    }
+  ],
+  "primary": {
+    "valid": [
+      "core",
+      "tier1",
+      "tier2",
+      "x",
+      "y",
+      "z"
+    ],
+    "corrupt": [],
+    "unreadable": [
+      "bad"
+    ],
+    "missing": []
+  },
+  "mirror": {
+    "valid": [
+      "core"
+    ],
+    "missing": []
+  },
+  "budget": 120,
+  "exact_limit": 24
+}
