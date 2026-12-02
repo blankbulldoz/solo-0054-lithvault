@@ -44,11 +44,11 @@ class Request:
             raise VaultError('请求体未完整接收')
         return payload
 
-    def json(self):
+    def json(self, limit=8192):
         if self.handler.headers.get_content_type() != 'application/json':
             raise VaultError('需要 JSON 请求体', 415)
         try:
-            data = json.loads(self.body(8192))
+            data = json.loads(self.body(limit))
         except (UnicodeError, ValueError, RecursionError) as exc:
             raise VaultError('JSON 请求格式无效') from exc
         if not isinstance(data, dict):

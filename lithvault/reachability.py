@@ -5,7 +5,11 @@ def roots(db):
 def live_blocks(db):
     return {row[0] for row in db.execute('SELECT digest FROM version_blocks WHERE version IN '
                     '(SELECT version FROM heads UNION SELECT version FROM checkpoint_items) '
-                    'UNION SELECT digest FROM upload_parts')}
+                    'UNION SELECT digest FROM upload_parts '
+                    'UNION SELECT r.new_digest FROM legacy_receptions r '
+                    'JOIN legacy_manifests m ON m.id = r.manifest '
+                    'WHERE r.state = \'verified\' AND r.new_digest IS NOT NULL '
+                    'AND m.status = \'signed\'')}
 
 
 def candidates(db, volumes):

@@ -2,6 +2,7 @@ from pathlib import Path
 import re
 
 from ..errors import Missing
+from . import legacy as legacy_api
 from . import maintenance, objects, snapshots
 from .response import Response
 
@@ -30,6 +31,18 @@ API = [
     ('POST', '/heal', maintenance.heal),
     ('POST', '/reclaim', maintenance.plan),
     ('POST', r'/reclaim/([a-f0-9]{32})/apply', maintenance.sweep),
+    # 旧归档 SHA-512 兼容通道：清单签收、双身份收件、发布与凭据复验。
+    ('POST', '/legacy/manifests', legacy_api.sign),
+    ('POST', '/legacy/batches', legacy_api.sign_batch),
+    ('GET', '/legacy/manifests', legacy_api.list_manifests),
+    ('GET', r'/legacy/manifests/([a-f0-9]{32})', legacy_api.detail),
+    ('PUT', r'/legacy/manifests/([a-f0-9]{32})/parts/([0-9]{1,3})', legacy_api.stage_ordinal),
+    ('POST', r'/legacy/manifests/([a-f0-9]{32})/publish', legacy_api.publish),
+    ('POST', r'/legacy/manifests/([a-f0-9]{32})/abort', legacy_api.abort),
+    ('GET', r'/legacy/manifests/([a-f0-9]{32})/credential', legacy_api.credential),
+    ('PUT', r'/legacy/blocks/([a-f0-9]{128})', legacy_api.receive_digest),
+    ('POST', '/legacy/credentials/verify', legacy_api.verify),
+    ('GET', r'/legacy/credentials/([a-f0-9]{32})', legacy_api.get_credential),
 ]
 
 
