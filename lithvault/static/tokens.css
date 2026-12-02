@@ -1,0 +1,25 @@
+:root {
+  color-scheme: light;
+  --bg: #edf1f1;
+  --paper: #fbfdfc;
+  --ink: #102824;
+  --muted: #536963;
+  --line: #d1ddd9;
+  --accent: #2b6755;
+  --accent-dark: #1c5041;
+  --dark: #142d28;
+  --green-faint: #e0eee5;
+  --amber: #8b4e11;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; }
+button, .download { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .64; }
+:focus-visible { outline: 3px solid #558f76; outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

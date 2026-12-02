@@ -1,0 +1,84 @@
+{
+  "language": "Python + HTML + CSS + JavaScript",
+  "project_shape": "fullstack",
+  "requirements": [
+    "Python 3.11+",
+    "支持 ES modules 的浏览器"
+  ],
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".css",
+    ".js",
+    ".sql"
+  ],
+  "build_command": "python3 -m compileall -q lithvault",
+  "run_command": "python3 -m lithvault",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "stage",
+      "command": "python3 examples/field_walk.py stage"
+    },
+    {
+      "workflow_id": "publish",
+      "command": "python3 examples/field_walk.py publish"
+    },
+    {
+      "workflow_id": "read",
+      "command": "python3 examples/field_walk.py read"
+    },
+    {
+      "workflow_id": "remove",
+      "command": "python3 examples/field_walk.py remove"
+    },
+    {
+      "workflow_id": "checkpoint",
+      "command": "python3 examples/field_walk.py checkpoint"
+    },
+    {
+      "workflow_id": "retire",
+      "command": "python3 examples/field_walk.py retire"
+    },
+    {
+      "workflow_id": "compare",
+      "command": "python3 examples/field_walk.py compare"
+    },
+    {
+      "workflow_id": "hold",
+      "command": "python3 examples/field_walk.py hold"
+    },
+    {
+      "workflow_id": "abort",
+      "command": "python3 examples/field_walk.py abort"
+    },
+    {
+      "workflow_id": "mirror",
+      "command": "python3 examples/field_walk.py mirror"
+    },
+    {
+      "workflow_id": "scrub",
+      "command": "python3 examples/field_walk.py scrub"
+    },
+    {
+      "workflow_id": "heal",
+      "command": "python3 examples/field_walk.py heal"
+    },
+    {
+      "workflow_id": "plan",
+      "command": "python3 examples/field_walk.py plan"
+    },
+    {
+      "workflow_id": "sweep",
+      "command": "python3 examples/field_walk.py sweep"
+    },
+    {
+      "workflow_id": "usage",
+      "command": "python3 examples/field_walk.py usage"
+    },
+    {
+      "workflow_id": "bundle",
+      "command": "python3 examples/field_walk.py bundle"
+    }
+  ]
+}

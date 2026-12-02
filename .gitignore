@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+.lithvault/
+.DS_Store

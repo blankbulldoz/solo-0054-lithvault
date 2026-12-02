@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>砾仓 · 对象归档控制台</title>
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/console.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>砾仓</a>
+    <span class="top-title">对象归档控制台</span>
+    <span class="online" id="connection">正在连接</span>
+  </header>
+  <main>
+    <header class="hero">
+      <div><span class="eyebrow">存储工作台</span><h1>归档总览</h1></div>
+      <button class="secondary" id="refresh">刷新数据</button>
+    </header>
+    <div class="metrics" id="usage" aria-label="存储利用情况"></div>
+    <nav class="tabs" aria-label="工作区" role="tablist">
+      <button id="tab-objects" type="button" role="tab" aria-selected="true" aria-controls="objects">对象版本</button>
+      <button id="tab-checkpoints" type="button" role="tab" aria-selected="false" aria-controls="checkpoints" tabindex="-1">检查点</button>
+      <button id="tab-maintenance" type="button" role="tab" aria-selected="false" aria-controls="maintenance" tabindex="-1">维护</button>
+    </nav>
+    <section id="objects" role="tabpanel" aria-labelledby="tab-objects" class="panel workspace">
+      <div class="section-title"><div><h2>对象版本</h2><p>按对象键查看当前版本与发布历史。</p></div><button class="primary" id="show-upload">上传对象</button></div>
+      <p class="notice" id="upload-session" hidden></p>
+      <dialog id="upload-dialog">
+        <form id="upload-form">
+          <div class="section-title"><h2>上传对象</h2><button type="button" class="quiet" id="close-upload">关闭</button></div>
+          <label>对象键<input name="key" placeholder="例如 测绘/北岭.bin" required maxlength="240"></label>
+          <label>选择二进制数据<input name="file" type="file" required></label>
+          <p>文件上限 8 MiB。发布完成前，当前版本继续可读。</p>
+          <button type="submit" class="primary">分块上传并发布</button>
+        </form>
+      </dialog>
+      <div id="object-table"></div>
+      <div id="version-detail" hidden class="subpanel"></div>
+    </section>
+    <section id="checkpoints" role="tabpanel" aria-labelledby="tab-checkpoints" class="panel workspace" hidden>
+      <div class="section-title"><div><h2>检查点</h2><p>冻结当前可见的对象版本，用于校验和恢复。</p></div>
+        <form id="checkpoint-form" class="inline"><label><span class="sr">检查点名称</span><input required maxlength="80" name="name" placeholder="检查点名称"></label><button class="primary">冻结检查点</button></form>
+      </div>
+      <div id="point-table"></div>
+      <div id="point-detail" class="subpanel" hidden></div>
+      <form id="compare-form" class="inline subpanel">
+        <label>起点<select name="before" required></select></label><label>终点<select name="after" required></select></label>
+        <button class="secondary">比较检查点</button>
+      </form>
+      <div id="point-compare"></div>
+    </section>
+    <section id="maintenance" role="tabpanel" aria-labelledby="tab-maintenance" class="panel workspace" hidden>
+      <div class="section-title"><div><h2>空间回收</h2><p>先预览可回收的版本和块，再确认删除范围。</p></div><button class="primary" id="plan">预览回收</button></div>
+      <div id="reclaim-output" class="subpanel" hidden></div>
+      <div class="subpanel"><h2>副本修复</h2><p>以校验通过的另一份副本修复指定块。可从检查点校验结果获取完整摘要。</p>
+        <form id="heal-form" class="inline"><label>块 SHA-256<input name="digest" required minlength="64" maxlength="64" pattern="[a-f0-9]{64}" autocomplete="off"></label><label>目标盘<select name="target"><option value="primary">主盘</option><option value="mirror">镜像盘</option></select></label><button class="secondary">修复副本</button></form>
+      </div>
+    </section>
+    <p id="feedback" role="status" aria-live="polite" hidden></p>
+  </main>
+</body>
+</html>

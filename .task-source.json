@@ -1,0 +1,5827 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "基础设施",
+  "project_subdirection": "存储相关",
+  "supported_task_types": [
+    "功能开发",
+    "功能优化",
+    "代码重构",
+    "依赖升级与迁移",
+    "质量保障",
+    "项目维护",
+    "技术讨论",
+    "问题排查与诊断",
+    "部署运维",
+    "泛Agent需求"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "冻结清单、内容校验与盘位数据供新的离线恢复和布局消费者复用",
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "已能完成上传、发布、退役和回收，业务变体有公开入口及保留条件",
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reclaim.py"
+      ]
+    },
+    "代码重构": {
+      "status": "supported",
+      "reason": "物理访问协调和读取与恢复分别已有相互依赖的领域语义",
+      "source_anchors": [
+        "lithvault/store.py",
+        "lithvault/reclaim.py",
+        "lithvault/reads.py",
+        "lithvault/bundle.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "supported",
+      "reason": "现有平面恢复清单格式 1 与两级块路径均有真实读写入口",
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/volumes.py",
+        "lithvault/placement.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "可构造跨根引用序列和可核对原始字节的半开范围",
+      "source_anchors": [
+        "lithvault/reachability.py",
+        "lithvault/reads.py",
+        "lithvault/uploads.py"
+      ]
+    },
+    "项目维护": {
+      "status": "supported",
+      "reason": "容量核算与恢复包有可实际生成的材料及现有运维接口",
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/bundle.py",
+        "lithvault/scrub.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "具备冻结根、副本闭包与物理故障两层可比维度",
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "supported",
+      "reason": "样例与现场盘可分别提供用量、引用、版本和损坏的证据",
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/versioning.py"
+      ]
+    },
+    "部署运维": {
+      "status": "supported",
+      "reason": "服务地址、元数据目录及双盘有独立启动和持久化边界",
+      "source_anchors": [
+        "lithvault/store.py",
+        "lithvault/volumes.py",
+        "lithvault/catalog.py",
+        "lithvault/bundle.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "supported",
+      "reason": "离线 ZIP、暂存对象和可核验双盘可成为外部恢复演练材料",
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/placement.py",
+        "lithvault/scrub.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "正常及异常路径验证通过，未查实符合准入要求的现存缺陷"
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "minimum_active_prompts": {
+      "功能开发": 20,
+      "功能优化": 20,
+      "代码重构": 2,
+      "依赖升级与迁移": 2,
+      "质量保障": 2,
+      "项目维护": 2,
+      "技术讨论": 2,
+      "问题排查与诊断": 2,
+      "部署运维": 2,
+      "泛Agent需求": 2
+    },
+    "minimum_anchors": {
+      "功能开发": 25,
+      "功能优化": 25,
+      "代码重构": 15,
+      "依赖升级与迁移": 15,
+      "质量保障": 15,
+      "项目维护": 15,
+      "技术讨论": 15,
+      "问题排查与诊断": 15,
+      "部署运维": 15,
+      "泛Agent需求": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "upload",
+      "label": "暂存会话",
+      "relations": [
+        "upload.opens_against.head"
+      ],
+      "invariants": [
+        "上传会话绑定对象键和打开时对象头"
+      ]
+    },
+    {
+      "id": "part",
+      "label": "暂存序号",
+      "relations": [
+        "part.refers_to.block"
+      ],
+      "invariants": [
+        "会话内序号唯一，开放部分保护其内容块"
+      ]
+    },
+    {
+      "id": "block",
+      "label": "内容块",
+      "relations": [
+        "block.physical_at.copy"
+      ],
+      "invariants": [
+        "相同 SHA-256 只登记一次，存储大小以已接收内容为准"
+      ]
+    },
+    {
+      "id": "version",
+      "label": "对象版本",
+      "relations": [
+        "version.contains.block"
+      ],
+      "invariants": [
+        "逻辑内容由有序块清单定义，版本号不因回收复用"
+      ]
+    },
+    {
+      "id": "head",
+      "label": "对象头",
+      "relations": [
+        "head.points_to.version"
+      ],
+      "invariants": [
+        "一个键只对应一个头，删除仍占有版本代际"
+      ]
+    },
+    {
+      "id": "checkpoint",
+      "label": "检查点",
+      "relations": [
+        "checkpoint.has.checkpoint_item"
+      ],
+      "invariants": [
+        "活动清单在对应对象继续变化时保持冻结"
+      ]
+    },
+    {
+      "id": "checkpoint_item",
+      "label": "检查点成员",
+      "relations": [
+        "checkpoint_item.pins.version"
+      ],
+      "invariants": [
+        "每个检查点内，一个键只出现一次"
+      ]
+    },
+    {
+      "id": "hold",
+      "label": "保留锁",
+      "relations": [
+        "hold.protects.checkpoint"
+      ],
+      "invariants": [
+        "名称在单个检查点中唯一，任意锁可阻止退役"
+      ]
+    },
+    {
+      "id": "copy",
+      "label": "物理副本",
+      "relations": [
+        "copy.represents.block"
+      ],
+      "invariants": [
+        "同一摘要在主盘和镜像盘分别核验"
+      ]
+    },
+    {
+      "id": "plan",
+      "label": "回收计划",
+      "relations": [
+        "plan.depends_on.block"
+      ],
+      "invariants": [
+        "执行前必须核对当前候选与原确认对象一致"
+      ]
+    },
+    {
+      "id": "bundle",
+      "label": "离线恢复 ZIP",
+      "relations": [
+        "bundle.exports.checkpoint_item"
+      ],
+      "invariants": [
+        "记录独立可核验的内容和版本关联"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "upload",
+      "states": [
+        "open",
+        "published",
+        "aborted"
+      ],
+      "transitions": [
+        "open->published",
+        "open->aborted"
+      ],
+      "invariants": [
+        "上传会话绑定对象键和打开时对象头"
+      ]
+    },
+    {
+      "subject": "head",
+      "states": [
+        "visible",
+        "deleted"
+      ],
+      "transitions": [
+        "visible->visible",
+        "visible->deleted",
+        "deleted->visible"
+      ],
+      "invariants": [
+        "一个键只对应一个头，删除仍占有版本代际"
+      ]
+    },
+    {
+      "subject": "checkpoint",
+      "states": [
+        "active",
+        "retired"
+      ],
+      "transitions": [
+        "active->retired"
+      ],
+      "invariants": [
+        "活动清单在对应对象继续变化时保持冻结"
+      ]
+    },
+    {
+      "subject": "hold",
+      "states": [
+        "absent",
+        "present"
+      ],
+      "transitions": [
+        "absent->present",
+        "present->absent"
+      ],
+      "invariants": [
+        "名称在单个检查点中唯一，任意锁可阻止退役"
+      ]
+    },
+    {
+      "subject": "copy",
+      "states": [
+        "missing",
+        "valid",
+        "corrupt",
+        "unreadable"
+      ],
+      "transitions": [
+        "missing->valid",
+        "corrupt->valid",
+        "valid->missing"
+      ],
+      "invariants": [
+        "同一摘要在主盘和镜像盘分别核验"
+      ]
+    },
+    {
+      "subject": "plan",
+      "states": [
+        "ready",
+        "applied"
+      ],
+      "transitions": [
+        "ready->applied"
+      ],
+      "invariants": [
+        "执行前必须核对当前候选与原确认对象一致"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "上传协议",
+      "occupied_by": [
+        "stage"
+      ],
+      "available": true
+    },
+    {
+      "family": "原子发布",
+      "occupied_by": [
+        "publish"
+      ],
+      "available": true
+    },
+    {
+      "family": "字节映射",
+      "occupied_by": [
+        "read"
+      ],
+      "available": true
+    },
+    {
+      "family": "命名空间代际",
+      "occupied_by": [
+        "remove"
+      ],
+      "available": true
+    },
+    {
+      "family": "清单冻结",
+      "occupied_by": [
+        "checkpoint"
+      ],
+      "available": true
+    },
+    {
+      "family": "生命周期",
+      "occupied_by": [
+        "retire"
+      ],
+      "available": true
+    },
+    {
+      "family": "集合差分",
+      "occupied_by": [
+        "compare"
+      ],
+      "available": true
+    },
+    {
+      "family": "保留策略",
+      "occupied_by": [
+        "hold"
+      ],
+      "available": true
+    },
+    {
+      "family": "会话回收",
+      "occupied_by": [
+        "abort"
+      ],
+      "available": true
+    },
+    {
+      "family": "副本放置",
+      "occupied_by": [
+        "mirror"
+      ],
+      "available": true
+    },
+    {
+      "family": "内容校验",
+      "occupied_by": [
+        "scrub"
+      ],
+      "available": true
+    },
+    {
+      "family": "修复与恢复",
+      "occupied_by": [
+        "heal"
+      ],
+      "available": true
+    },
+    {
+      "family": "可达性计算",
+      "occupied_by": [
+        "plan"
+      ],
+      "available": true
+    },
+    {
+      "family": "计划冻结",
+      "occupied_by": [
+        "sweep"
+      ],
+      "available": true
+    },
+    {
+      "family": "引用计量",
+      "occupied_by": [
+        "usage"
+      ],
+      "available": true
+    },
+    {
+      "family": "离线恢复",
+      "occupied_by": [
+        "bundle"
+      ],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "seam-stage",
+      "anchor": "lithvault/uploads.py",
+      "entry": "PUT /api/uploads/{id}/parts/{ordinal}",
+      "distinct_outcome": "基于已接收摘要的其他数据收件方式",
+      "mechanism": "idempotency"
+    },
+    {
+      "id": "seam-publish",
+      "anchor": "lithvault/uploads.py",
+      "entry": "POST /api/uploads/{id}/publish",
+      "distinct_outcome": "面向多个相互关联对象的版本投递",
+      "mechanism": "batch_transaction"
+    },
+    {
+      "id": "seam-read",
+      "anchor": "lithvault/reads.py",
+      "entry": "GET /api/objects/content",
+      "distinct_outcome": "基于校验过的范围读取支持其他恢复消费者",
+      "mechanism": "recovery_rollback"
+    },
+    {
+      "id": "seam-remove",
+      "anchor": "lithvault/versioning.py",
+      "entry": "POST /api/objects/remove",
+      "distinct_outcome": "基于命名空间代际进行跨前缀作业",
+      "mechanism": "versioning_audit"
+    },
+    {
+      "id": "seam-checkpoint",
+      "anchor": "lithvault/checkpoints.py",
+      "entry": "POST /api/checkpoints",
+      "distinct_outcome": "以冻结对象清单构建组合恢复点",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "seam-retire",
+      "anchor": "lithvault/checkpoints.py",
+      "entry": "POST /api/checkpoints/{id}/retire",
+      "distinct_outcome": "退役前测量恢复影响",
+      "mechanism": "resource_lifecycle"
+    },
+    {
+      "id": "seam-compare",
+      "anchor": "lithvault/diff.py",
+      "entry": "GET /api/checkpoints/compare",
+      "distinct_outcome": "按清单关联提取相似内容和迁移证据",
+      "mechanism": "lineage"
+    },
+    {
+      "id": "seam-hold",
+      "anchor": "lithvault/checkpoints.py",
+      "entry": "POST /api/checkpoints/{id}/holds",
+      "distinct_outcome": "生成恢复点保留政策评估",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "seam-abort",
+      "anchor": "lithvault/uploads.py",
+      "entry": "POST /api/uploads/{id}/abort",
+      "distinct_outcome": "评审暂存状态可转交的块",
+      "mechanism": "delete_removal"
+    },
+    {
+      "id": "seam-mirror",
+      "anchor": "lithvault/placement.py",
+      "entry": "POST /api/checkpoints/{id}/mirror",
+      "distinct_outcome": "计算多批次副本布局和搬运额度",
+      "mechanism": "resource_lifecycle"
+    },
+    {
+      "id": "seam-scrub",
+      "anchor": "lithvault/scrub.py",
+      "entry": "GET /api/checkpoints/{id}/scrub",
+      "distinct_outcome": "跨恢复范围计算故障与证据影响",
+      "mechanism": "error_propagation"
+    },
+    {
+      "id": "seam-heal",
+      "anchor": "lithvault/placement.py",
+      "entry": "POST /api/heal",
+      "distinct_outcome": "隔离修复前的块位置证据",
+      "mechanism": "recovery_rollback"
+    },
+    {
+      "id": "seam-plan",
+      "anchor": "lithvault/reclaim.py",
+      "entry": "POST /api/reclaim",
+      "distinct_outcome": "核对回收候选所属的根引用证明",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "seam-sweep",
+      "anchor": "lithvault/reclaim.py",
+      "entry": "POST /api/reclaim/{id}/apply",
+      "distinct_outcome": "面向操作员发出可重验的回收凭据",
+      "mechanism": "concurrency"
+    },
+    {
+      "id": "seam-usage",
+      "anchor": "lithvault/usage.py",
+      "entry": "GET /api/usage",
+      "distinct_outcome": "分析共享基线字节归属",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "seam-bundle",
+      "anchor": "lithvault/bundle.py",
+      "entry": "GET /api/checkpoints/{id}/bundle",
+      "distinct_outcome": "形成独立可消费的离线迁移材料",
+      "mechanism": "export_freeze"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "stage",
+      "description": "开放会话保护尚未发布的共享块",
+      "observable_failure": "关闭的会话拒绝新块"
+    },
+    {
+      "workflow_id": "publish",
+      "description": "会话打开时看到的对象头约束提交",
+      "observable_failure": "缺块或基线变化时保持旧头"
+    },
+    {
+      "workflow_id": "read",
+      "description": "坏主副本可切换到最近验证的正确字节",
+      "observable_failure": "两个副本均无效时拒绝返回内容"
+    },
+    {
+      "workflow_id": "remove",
+      "description": "已发布历史可显式读取且对象头仍有代际",
+      "observable_failure": "陈旧的对象头不能删除新版本"
+    },
+    {
+      "workflow_id": "checkpoint",
+      "description": "删除标记决定键的可见性",
+      "observable_failure": "重名检查点拒绝创建"
+    },
+    {
+      "workflow_id": "retire",
+      "description": "检查点保留锁优先于退役",
+      "observable_failure": "仍受保护的检查点不能退役"
+    },
+    {
+      "workflow_id": "compare",
+      "description": "内容相同的再发布区别于无变更",
+      "observable_failure": "退役检查点不能作为比较输入"
+    },
+    {
+      "workflow_id": "hold",
+      "description": "单个保护锁解除不得覆盖其他保护",
+      "observable_failure": "拒绝重复或未知锁操作"
+    },
+    {
+      "workflow_id": "abort",
+      "description": "与活跃上传共享的块继续受保护",
+      "observable_failure": "已发布会话不能中止"
+    },
+    {
+      "workflow_id": "mirror",
+      "description": "仅可信源可用于副本写入",
+      "observable_failure": "无法验证源时如实计入失败"
+    },
+    {
+      "workflow_id": "scrub",
+      "description": "共享块校验结果联合决定多个对象可读性",
+      "observable_failure": "无法读取的块记录缺失与损坏区别"
+    },
+    {
+      "workflow_id": "heal",
+      "description": "坏副本不能被选作来源",
+      "observable_failure": "无可信来源时保持现场"
+    },
+    {
+      "workflow_id": "plan",
+      "description": "存活版本、检查点、开放会话共同影响可达性",
+      "observable_failure": "可达块不进入删除集合"
+    },
+    {
+      "workflow_id": "sweep",
+      "description": "暂存会话或检查点变化时可使计划过期",
+      "observable_failure": "过期计划保持数据可读"
+    },
+    {
+      "workflow_id": "usage",
+      "description": "共享块和副本不能按同一口径相加",
+      "observable_failure": "副本缺失时物理字节下降但逻辑字节不变"
+    },
+    {
+      "workflow_id": "bundle",
+      "description": "字节来自校验通过的主盘或镜像",
+      "observable_failure": "缺块和超出预算时拒绝生成 ZIP"
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "01-source-01",
+      "task_type": "功能开发",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      },
+      "extension_seam_id": "seam-stage"
+    },
+    {
+      "id": "01-source-02",
+      "task_type": "功能开发",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      },
+      "extension_seam_id": "seam-publish"
+    },
+    {
+      "id": "01-source-03",
+      "task_type": "功能开发",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      },
+      "extension_seam_id": "seam-read"
+    },
+    {
+      "id": "01-source-04",
+      "task_type": "功能开发",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      },
+      "extension_seam_id": "seam-remove"
+    },
+    {
+      "id": "01-source-05",
+      "task_type": "功能开发",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      },
+      "extension_seam_id": "seam-checkpoint"
+    },
+    {
+      "id": "01-source-06",
+      "task_type": "功能开发",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      },
+      "extension_seam_id": "seam-retire"
+    },
+    {
+      "id": "01-source-07",
+      "task_type": "功能开发",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      },
+      "extension_seam_id": "seam-compare"
+    },
+    {
+      "id": "01-source-08",
+      "task_type": "功能开发",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      },
+      "extension_seam_id": "seam-hold"
+    },
+    {
+      "id": "01-source-09",
+      "task_type": "功能开发",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      },
+      "extension_seam_id": "seam-abort"
+    },
+    {
+      "id": "01-source-10",
+      "task_type": "功能开发",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      },
+      "extension_seam_id": "seam-mirror"
+    },
+    {
+      "id": "01-source-11",
+      "task_type": "功能开发",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      },
+      "extension_seam_id": "seam-scrub"
+    },
+    {
+      "id": "01-source-12",
+      "task_type": "功能开发",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      },
+      "extension_seam_id": "seam-heal"
+    },
+    {
+      "id": "01-source-13",
+      "task_type": "功能开发",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      },
+      "extension_seam_id": "seam-plan"
+    },
+    {
+      "id": "01-source-14",
+      "task_type": "功能开发",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      },
+      "extension_seam_id": "seam-sweep"
+    },
+    {
+      "id": "01-source-15",
+      "task_type": "功能开发",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      },
+      "extension_seam_id": "seam-usage"
+    },
+    {
+      "id": "01-source-16",
+      "task_type": "功能开发",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      },
+      "extension_seam_id": "seam-bundle"
+    },
+    {
+      "id": "01-source-17",
+      "task_type": "功能开发",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 重复同序号",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "分块暂存在重复同序号时遵守：关闭的会话拒绝新块",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      },
+      "extension_seam_id": "seam-stage"
+    },
+    {
+      "id": "01-source-18",
+      "task_type": "功能开发",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 对象头已换代",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "发布版本在对象头已换代时遵守：缺块或基线变化时保持旧头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      },
+      "extension_seam_id": "seam-publish"
+    },
+    {
+      "id": "01-source-19",
+      "task_type": "功能开发",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 主盘损坏且截取跨块",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "版本范围读取在主盘损坏且截取跨块时遵守：两个副本均无效时拒绝返回内容",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      },
+      "extension_seam_id": "seam-read"
+    },
+    {
+      "id": "01-source-20",
+      "task_type": "功能开发",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 删除标记已存在",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "冻结检查点在删除标记已存在时遵守：重名检查点拒绝创建",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      },
+      "extension_seam_id": "seam-checkpoint"
+    },
+    {
+      "id": "01-source-21",
+      "task_type": "功能开发",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 保留锁仍存在",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点在保留锁仍存在时遵守：仍受保护的检查点不能退役",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      },
+      "extension_seam_id": "seam-retire"
+    },
+    {
+      "id": "01-source-22",
+      "task_type": "功能开发",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 两个对象共用摘要",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "补齐块副本在两个对象共用摘要时遵守：无法验证源时如实计入失败",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      },
+      "extension_seam_id": "seam-mirror"
+    },
+    {
+      "id": "01-source-23",
+      "task_type": "功能开发",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 不同盘位失去不同块",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "校验检查点在不同盘位失去不同块时遵守：无法读取的块记录缺失与损坏区别",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      },
+      "extension_seam_id": "seam-scrub"
+    },
+    {
+      "id": "01-source-24",
+      "task_type": "功能开发",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 开放会话独占块",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "预览释放空间在开放会话独占块时遵守：可达块不进入删除集合",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      },
+      "extension_seam_id": "seam-plan"
+    },
+    {
+      "id": "01-source-25",
+      "task_type": "功能开发",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 候选重新被暂存引用",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "确认回收在候选重新被暂存引用时遵守：过期计划保持数据可读",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      },
+      "extension_seam_id": "seam-sweep"
+    },
+    {
+      "id": "01-source-26",
+      "task_type": "功能开发",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 镜像盘缺块",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "测量存储占用在镜像盘缺块时遵守：副本缺失时物理字节下降但逻辑字节不变",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      },
+      "extension_seam_id": "seam-usage"
+    },
+    {
+      "id": "01-source-27",
+      "task_type": "功能开发",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 依赖镜像回退",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "导出恢复 ZIP在依赖镜像回退时遵守：缺块和超出预算时拒绝生成 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      },
+      "extension_seam_id": "seam-bundle"
+    },
+    {
+      "id": "02-source-01",
+      "task_type": "功能优化",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "02-source-02",
+      "task_type": "功能优化",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "02-source-03",
+      "task_type": "功能优化",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "02-source-04",
+      "task_type": "功能优化",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      }
+    },
+    {
+      "id": "02-source-05",
+      "task_type": "功能优化",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "02-source-06",
+      "task_type": "功能优化",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "02-source-07",
+      "task_type": "功能优化",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "02-source-08",
+      "task_type": "功能优化",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "02-source-09",
+      "task_type": "功能优化",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "id": "02-source-10",
+      "task_type": "功能优化",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "02-source-11",
+      "task_type": "功能优化",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "02-source-12",
+      "task_type": "功能优化",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "02-source-13",
+      "task_type": "功能优化",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "02-source-14",
+      "task_type": "功能优化",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "02-source-15",
+      "task_type": "功能优化",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "02-source-16",
+      "task_type": "功能优化",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    },
+    {
+      "id": "02-source-17",
+      "task_type": "功能优化",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 重复同序号",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "分块暂存在重复同序号时遵守：关闭的会话拒绝新块",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "02-source-18",
+      "task_type": "功能优化",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 对象头已换代",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "发布版本在对象头已换代时遵守：缺块或基线变化时保持旧头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "02-source-19",
+      "task_type": "功能优化",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 主盘损坏且截取跨块",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "版本范围读取在主盘损坏且截取跨块时遵守：两个副本均无效时拒绝返回内容",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "02-source-20",
+      "task_type": "功能优化",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 删除标记已存在",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "冻结检查点在删除标记已存在时遵守：重名检查点拒绝创建",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "02-source-21",
+      "task_type": "功能优化",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 保留锁仍存在",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点在保留锁仍存在时遵守：仍受保护的检查点不能退役",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "02-source-22",
+      "task_type": "功能优化",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 两个对象共用摘要",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "补齐块副本在两个对象共用摘要时遵守：无法验证源时如实计入失败",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "02-source-23",
+      "task_type": "功能优化",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 不同盘位失去不同块",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "校验检查点在不同盘位失去不同块时遵守：无法读取的块记录缺失与损坏区别",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "02-source-24",
+      "task_type": "功能优化",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 开放会话独占块",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "预览释放空间在开放会话独占块时遵守：可达块不进入删除集合",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "02-source-25",
+      "task_type": "功能优化",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 候选重新被暂存引用",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "确认回收在候选重新被暂存引用时遵守：过期计划保持数据可读",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "02-source-26",
+      "task_type": "功能优化",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 镜像盘缺块",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "测量存储占用在镜像盘缺块时遵守：副本缺失时物理字节下降但逻辑字节不变",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "02-source-27",
+      "task_type": "功能优化",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 依赖镜像回退",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "导出恢复 ZIP在依赖镜像回退时遵守：缺块和超出预算时拒绝生成 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    },
+    {
+      "id": "03-source-01",
+      "task_type": "代码重构",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "03-source-02",
+      "task_type": "代码重构",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "03-source-03",
+      "task_type": "代码重构",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "03-source-04",
+      "task_type": "代码重构",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      }
+    },
+    {
+      "id": "03-source-05",
+      "task_type": "代码重构",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "03-source-06",
+      "task_type": "代码重构",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "03-source-07",
+      "task_type": "代码重构",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "03-source-08",
+      "task_type": "代码重构",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "03-source-09",
+      "task_type": "代码重构",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "id": "03-source-10",
+      "task_type": "代码重构",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "03-source-11",
+      "task_type": "代码重构",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "03-source-12",
+      "task_type": "代码重构",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "03-source-13",
+      "task_type": "代码重构",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "03-source-14",
+      "task_type": "代码重构",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "03-source-15",
+      "task_type": "代码重构",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "03-source-16",
+      "task_type": "代码重构",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    },
+    {
+      "id": "04-source-01",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "04-source-02",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "04-source-03",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "04-source-04",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      }
+    },
+    {
+      "id": "04-source-05",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "04-source-06",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "04-source-07",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "04-source-08",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "04-source-09",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "id": "04-source-10",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "04-source-11",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "04-source-12",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "04-source-13",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "04-source-14",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "04-source-15",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "04-source-16",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    },
+    {
+      "id": "05-source-01",
+      "task_type": "质量保障",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "05-source-02",
+      "task_type": "质量保障",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "05-source-03",
+      "task_type": "质量保障",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "05-source-04",
+      "task_type": "质量保障",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      }
+    },
+    {
+      "id": "05-source-05",
+      "task_type": "质量保障",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "05-source-06",
+      "task_type": "质量保障",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "05-source-07",
+      "task_type": "质量保障",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "05-source-08",
+      "task_type": "质量保障",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "05-source-09",
+      "task_type": "质量保障",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "id": "05-source-10",
+      "task_type": "质量保障",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "05-source-11",
+      "task_type": "质量保障",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "05-source-12",
+      "task_type": "质量保障",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "05-source-13",
+      "task_type": "质量保障",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "05-source-14",
+      "task_type": "质量保障",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "05-source-15",
+      "task_type": "质量保障",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "05-source-16",
+      "task_type": "质量保障",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    },
+    {
+      "id": "06-source-01",
+      "task_type": "项目维护",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "06-source-02",
+      "task_type": "项目维护",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "06-source-03",
+      "task_type": "项目维护",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "06-source-04",
+      "task_type": "项目维护",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      }
+    },
+    {
+      "id": "06-source-05",
+      "task_type": "项目维护",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "06-source-06",
+      "task_type": "项目维护",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "06-source-07",
+      "task_type": "项目维护",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "06-source-08",
+      "task_type": "项目维护",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "06-source-09",
+      "task_type": "项目维护",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "id": "06-source-10",
+      "task_type": "项目维护",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "06-source-11",
+      "task_type": "项目维护",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "06-source-12",
+      "task_type": "项目维护",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "06-source-13",
+      "task_type": "项目维护",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "06-source-14",
+      "task_type": "项目维护",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "06-source-15",
+      "task_type": "项目维护",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "06-source-16",
+      "task_type": "项目维护",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    },
+    {
+      "id": "07-source-01",
+      "task_type": "技术讨论",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "07-source-02",
+      "task_type": "技术讨论",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "07-source-03",
+      "task_type": "技术讨论",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "07-source-04",
+      "task_type": "技术讨论",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      }
+    },
+    {
+      "id": "07-source-05",
+      "task_type": "技术讨论",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "07-source-06",
+      "task_type": "技术讨论",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "07-source-07",
+      "task_type": "技术讨论",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "07-source-08",
+      "task_type": "技术讨论",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "07-source-09",
+      "task_type": "技术讨论",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "id": "07-source-10",
+      "task_type": "技术讨论",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "07-source-11",
+      "task_type": "技术讨论",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "07-source-12",
+      "task_type": "技术讨论",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "07-source-13",
+      "task_type": "技术讨论",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "07-source-14",
+      "task_type": "技术讨论",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "07-source-15",
+      "task_type": "技术讨论",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "07-source-16",
+      "task_type": "技术讨论",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    },
+    {
+      "id": "08-source-01",
+      "task_type": "问题排查与诊断",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "08-source-02",
+      "task_type": "问题排查与诊断",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "08-source-03",
+      "task_type": "问题排查与诊断",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "08-source-04",
+      "task_type": "问题排查与诊断",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      }
+    },
+    {
+      "id": "08-source-05",
+      "task_type": "问题排查与诊断",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "08-source-06",
+      "task_type": "问题排查与诊断",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "08-source-07",
+      "task_type": "问题排查与诊断",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "08-source-08",
+      "task_type": "问题排查与诊断",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "08-source-09",
+      "task_type": "问题排查与诊断",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "id": "08-source-10",
+      "task_type": "问题排查与诊断",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "08-source-11",
+      "task_type": "问题排查与诊断",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "08-source-12",
+      "task_type": "问题排查与诊断",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "08-source-13",
+      "task_type": "问题排查与诊断",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "08-source-14",
+      "task_type": "问题排查与诊断",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "08-source-15",
+      "task_type": "问题排查与诊断",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "08-source-16",
+      "task_type": "问题排查与诊断",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    },
+    {
+      "id": "09-source-01",
+      "task_type": "部署运维",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "09-source-02",
+      "task_type": "部署运维",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "09-source-03",
+      "task_type": "部署运维",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "09-source-04",
+      "task_type": "部署运维",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      }
+    },
+    {
+      "id": "09-source-05",
+      "task_type": "部署运维",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "09-source-06",
+      "task_type": "部署运维",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "09-source-07",
+      "task_type": "部署运维",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "09-source-08",
+      "task_type": "部署运维",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "09-source-09",
+      "task_type": "部署运维",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "id": "09-source-10",
+      "task_type": "部署运维",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "09-source-11",
+      "task_type": "部署运维",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "09-source-12",
+      "task_type": "部署运维",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "09-source-13",
+      "task_type": "部署运维",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "09-source-14",
+      "task_type": "部署运维",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "09-source-15",
+      "task_type": "部署运维",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "09-source-16",
+      "task_type": "部署运维",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    },
+    {
+      "id": "10-source-01",
+      "task_type": "泛Agent需求",
+      "capability_family": "上传协议",
+      "subject": "upload",
+      "state": "open / 正常条件",
+      "invariant": "开放会话保护尚未发布的共享块",
+      "observable": "同位置可重传，异内容拒绝",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "stage"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/volumes.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/volumes.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "10-source-02",
+      "task_type": "泛Agent需求",
+      "capability_family": "原子发布",
+      "subject": "version",
+      "state": "open→published / 正常条件",
+      "invariant": "会话打开时看到的对象头约束提交",
+      "observable": "完整有序清单替换对象头",
+      "primary_mechanism": "batch_transaction",
+      "workflow_ids": [
+        "publish"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      }
+    },
+    {
+      "id": "10-source-03",
+      "task_type": "泛Agent需求",
+      "capability_family": "字节映射",
+      "subject": "version",
+      "state": "retained / 正常条件",
+      "invariant": "坏主副本可切换到最近验证的正确字节",
+      "observable": "仅拼接与区间重叠的块",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "read"
+      ],
+      "source_anchors": [
+        "lithvault/reads.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reads.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "read_version"
+        ]
+      }
+    },
+    {
+      "id": "10-source-04",
+      "task_type": "泛Agent需求",
+      "capability_family": "命名空间代际",
+      "subject": "head",
+      "state": "visible→deleted / 正常条件",
+      "invariant": "已发布历史可显式读取且对象头仍有代际",
+      "observable": "删除标记屏蔽当前读取",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "remove"
+      ],
+      "source_anchors": [
+        "lithvault/versioning.py",
+        "lithvault/uploads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/versioning.py",
+          "lithvault/uploads.py"
+        ],
+        "functions": [
+          "remove"
+        ]
+      }
+    },
+    {
+      "id": "10-source-05",
+      "task_type": "泛Agent需求",
+      "capability_family": "清单冻结",
+      "subject": "checkpoint",
+      "state": "active / 正常条件",
+      "invariant": "删除标记决定键的可见性",
+      "observable": "当前可见键及版本组成冻结视图",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "checkpoint"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "freeze"
+        ]
+      }
+    },
+    {
+      "id": "10-source-06",
+      "task_type": "泛Agent需求",
+      "capability_family": "生命周期",
+      "subject": "checkpoint",
+      "state": "active→retired / 正常条件",
+      "invariant": "检查点保留锁优先于退役",
+      "observable": "退役检查点解除存储根",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "retire"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "retire"
+        ]
+      }
+    },
+    {
+      "id": "10-source-07",
+      "task_type": "泛Agent需求",
+      "capability_family": "集合差分",
+      "subject": "checkpoint_item",
+      "state": "frozen-pair / 正常条件",
+      "invariant": "内容相同的再发布区别于无变更",
+      "observable": "依对象版本及内容区分变更类别",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "lithvault/diff.py",
+        "lithvault/checkpoints.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/diff.py",
+          "lithvault/checkpoints.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "compare"
+        ]
+      }
+    },
+    {
+      "id": "10-source-08",
+      "task_type": "泛Agent需求",
+      "capability_family": "保留策略",
+      "subject": "hold",
+      "state": "present or released / 正常条件",
+      "invariant": "单个保护锁解除不得覆盖其他保护",
+      "observable": "命名保留锁独立叠加与解除",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "hold"
+      ],
+      "source_anchors": [
+        "lithvault/checkpoints.py",
+        "lithvault/reachability.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/checkpoints.py",
+          "lithvault/reachability.py"
+        ],
+        "functions": [
+          "hold"
+        ]
+      }
+    },
+    {
+      "id": "10-source-09",
+      "task_type": "泛Agent需求",
+      "capability_family": "会话回收",
+      "subject": "upload",
+      "state": "open→aborted / 正常条件",
+      "invariant": "与活跃上传共享的块继续受保护",
+      "observable": "关闭暂存并使独有块可回收",
+      "primary_mechanism": "delete_removal",
+      "workflow_ids": [
+        "abort"
+      ],
+      "source_anchors": [
+        "lithvault/uploads.py",
+        "lithvault/reachability.py",
+        "lithvault/reclaim.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/uploads.py",
+          "lithvault/reachability.py",
+          "lithvault/reclaim.py"
+        ],
+        "functions": [
+          "abort"
+        ]
+      }
+    },
+    {
+      "id": "10-source-10",
+      "task_type": "泛Agent需求",
+      "capability_family": "副本放置",
+      "subject": "copy",
+      "state": "missing→valid / 正常条件",
+      "invariant": "仅可信源可用于副本写入",
+      "observable": "按清单唯一摘要计数和复制",
+      "primary_mechanism": "resource_lifecycle",
+      "workflow_ids": [
+        "mirror"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/checkpoints.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/checkpoints.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "id": "10-source-11",
+      "task_type": "泛Agent需求",
+      "capability_family": "内容校验",
+      "subject": "copy",
+      "state": "valid or defective / 正常条件",
+      "invariant": "共享块校验结果联合决定多个对象可读性",
+      "observable": "区分两份、单份或无有效字节",
+      "primary_mechanism": "error_propagation",
+      "workflow_ids": [
+        "scrub"
+      ],
+      "source_anchors": [
+        "lithvault/scrub.py",
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/versioning.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/scrub.py",
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/versioning.py"
+        ],
+        "functions": [
+          "inspect"
+        ]
+      }
+    },
+    {
+      "id": "10-source-12",
+      "task_type": "泛Agent需求",
+      "capability_family": "修复与恢复",
+      "subject": "copy",
+      "state": "corrupt→valid / 正常条件",
+      "invariant": "坏副本不能被选作来源",
+      "observable": "从可信副本恢复指定位置",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "heal"
+      ],
+      "source_anchors": [
+        "lithvault/placement.py",
+        "lithvault/volumes.py",
+        "lithvault/reads.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/placement.py",
+          "lithvault/volumes.py",
+          "lithvault/reads.py"
+        ],
+        "functions": [
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "10-source-13",
+      "task_type": "泛Agent需求",
+      "capability_family": "可达性计算",
+      "subject": "plan",
+      "state": "ready / 正常条件",
+      "invariant": "存活版本、检查点、开放会话共同影响可达性",
+      "observable": "列出无根版本与无根块",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "plan"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "plan"
+        ]
+      }
+    },
+    {
+      "id": "10-source-14",
+      "task_type": "泛Agent需求",
+      "capability_family": "计划冻结",
+      "subject": "plan",
+      "state": "ready→applied / 正常条件",
+      "invariant": "暂存会话或检查点变化时可使计划过期",
+      "observable": "重算计划候选集合后才执行",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "sweep"
+      ],
+      "source_anchors": [
+        "lithvault/reclaim.py",
+        "lithvault/reachability.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/reclaim.py",
+          "lithvault/reachability.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "sweep"
+        ]
+      }
+    },
+    {
+      "id": "10-source-15",
+      "task_type": "泛Agent需求",
+      "capability_family": "引用计量",
+      "subject": "block",
+      "state": "rooted or unrooted / 正常条件",
+      "invariant": "共享块和副本不能按同一口径相加",
+      "observable": "分别统计逻辑、唯一及各盘物理字节",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "usage"
+      ],
+      "source_anchors": [
+        "lithvault/usage.py",
+        "lithvault/reachability.py",
+        "lithvault/versioning.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/usage.py",
+          "lithvault/reachability.py",
+          "lithvault/versioning.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "measure"
+        ]
+      }
+    },
+    {
+      "id": "10-source-16",
+      "task_type": "泛Agent需求",
+      "capability_family": "离线恢复",
+      "subject": "bundle",
+      "state": "exported / 正常条件",
+      "invariant": "字节来自校验通过的主盘或镜像",
+      "observable": "冻结键空间生成带摘要的独立 ZIP",
+      "primary_mechanism": "export_freeze",
+      "workflow_ids": [
+        "bundle"
+      ],
+      "source_anchors": [
+        "lithvault/bundle.py",
+        "lithvault/checkpoints.py",
+        "lithvault/reads.py",
+        "lithvault/volumes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "lithvault/bundle.py",
+          "lithvault/checkpoints.py",
+          "lithvault/reads.py",
+          "lithvault/volumes.py"
+        ],
+        "functions": [
+          "export"
+        ]
+      }
+    }
+  ]
+}

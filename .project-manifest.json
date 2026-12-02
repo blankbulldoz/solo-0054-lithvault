@@ -1,0 +1,452 @@
+{
+  "project_name": "solo-0054-lithvault",
+  "project_shape": "fullstack",
+  "modules": [
+    {
+      "id": "http",
+      "name": "HTTP 入口与输入框架",
+      "path": "lithvault/web/router.py",
+      "responsibility": "公开路由与状态码"
+    },
+    {
+      "id": "catalog",
+      "name": "事务与数据模式",
+      "path": "lithvault/catalog.py",
+      "responsibility": "事务边界和持久元数据"
+    },
+    {
+      "id": "store",
+      "name": "块盘与元数据事务协调",
+      "path": "lithvault/store.py",
+      "responsibility": "物理访问与确认回收的协调"
+    },
+    {
+      "id": "blocks",
+      "name": "盘位字节与核验",
+      "path": "lithvault/volumes.py",
+      "responsibility": "摘要定位、文件写入和校验状态"
+    },
+    {
+      "id": "uploads",
+      "name": "接收并发布会话",
+      "path": "lithvault/uploads.py",
+      "responsibility": "会话、块序号与提交回执"
+    },
+    {
+      "id": "versions",
+      "name": "版本与对象头",
+      "path": "lithvault/versioning.py",
+      "responsibility": "版本号、版本块顺序和删除标记"
+    },
+    {
+      "id": "checkpoints",
+      "name": "冻结视图与保留锁",
+      "path": "lithvault/checkpoints.py",
+      "responsibility": "快照成员、保留锁和退役状态"
+    },
+    {
+      "id": "diff",
+      "name": "检查点比较",
+      "path": "lithvault/diff.py",
+      "responsibility": "同清单再发布和变更分类"
+    },
+    {
+      "id": "reads",
+      "name": "范围读与可信来源",
+      "path": "lithvault/reads.py",
+      "responsibility": "版本偏移映射与读回退"
+    },
+    {
+      "id": "placement",
+      "name": "副本操作",
+      "path": "lithvault/placement.py",
+      "responsibility": "唯一块闭包及补镜像和修复"
+    },
+    {
+      "id": "scrub",
+      "name": "完整性巡检",
+      "path": "lithvault/scrub.py",
+      "responsibility": "逐盘核验与对象可读性"
+    },
+    {
+      "id": "reach",
+      "name": "根与回收候选",
+      "path": "lithvault/reachability.py",
+      "responsibility": "可达块、无根版本与孤立文件"
+    },
+    {
+      "id": "reclaim",
+      "name": "回收预览及确认",
+      "path": "lithvault/reclaim.py",
+      "responsibility": "候选集合指纹和回收状态"
+    },
+    {
+      "id": "usage",
+      "name": "容量核算",
+      "path": "lithvault/usage.py",
+      "responsibility": "逻辑与物理字节口径"
+    },
+    {
+      "id": "bundle",
+      "name": "恢复 ZIP",
+      "path": "lithvault/bundle.py",
+      "responsibility": "离线清单、恢复数据与额度"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "stage",
+      "name": "分块暂存",
+      "entry": "PUT /api/uploads/{id}/parts/{ordinal}",
+      "success": "同位置可重传，异内容拒绝",
+      "failure": "关闭的会话拒绝新块",
+      "steps": [
+        "接收分块暂存输入并打开元数据事务",
+        "开放会话保护尚未发布的共享块",
+        "同位置可重传，异内容拒绝"
+      ],
+      "verification": "python3 examples/field_walk.py stage",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "uploads",
+        "blocks",
+        "reach"
+      ]
+    },
+    {
+      "id": "publish",
+      "name": "发布版本",
+      "entry": "POST /api/uploads/{id}/publish",
+      "success": "完整有序清单替换对象头",
+      "failure": "缺块或基线变化时保持旧头",
+      "steps": [
+        "接收发布版本输入并打开元数据事务",
+        "会话打开时看到的对象头约束提交",
+        "完整有序清单替换对象头"
+      ],
+      "verification": "python3 examples/field_walk.py publish",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "uploads",
+        "versions",
+        "blocks"
+      ]
+    },
+    {
+      "id": "read",
+      "name": "版本范围读取",
+      "entry": "GET /api/objects/content",
+      "success": "仅拼接与区间重叠的块",
+      "failure": "两个副本均无效时拒绝返回内容",
+      "steps": [
+        "接收版本范围读取输入并打开元数据事务",
+        "坏主副本可切换到最近验证的正确字节",
+        "仅拼接与区间重叠的块"
+      ],
+      "verification": "python3 examples/field_walk.py read",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "reads",
+        "versions",
+        "blocks"
+      ]
+    },
+    {
+      "id": "remove",
+      "name": "记录删除标记",
+      "entry": "POST /api/objects/remove",
+      "success": "删除标记屏蔽当前读取",
+      "failure": "陈旧的对象头不能删除新版本",
+      "steps": [
+        "接收记录删除标记输入并打开元数据事务",
+        "已发布历史可显式读取且对象头仍有代际",
+        "删除标记屏蔽当前读取"
+      ],
+      "verification": "python3 examples/field_walk.py remove",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "versions",
+        "uploads"
+      ]
+    },
+    {
+      "id": "checkpoint",
+      "name": "冻结检查点",
+      "entry": "POST /api/checkpoints",
+      "success": "当前可见键及版本组成冻结视图",
+      "failure": "重名检查点拒绝创建",
+      "steps": [
+        "接收冻结检查点输入并打开元数据事务",
+        "删除标记决定键的可见性",
+        "当前可见键及版本组成冻结视图"
+      ],
+      "verification": "python3 examples/field_walk.py checkpoint",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "checkpoints",
+        "versions",
+        "reach"
+      ]
+    },
+    {
+      "id": "retire",
+      "name": "退役检查点",
+      "entry": "POST /api/checkpoints/{id}/retire",
+      "success": "退役检查点解除存储根",
+      "failure": "仍受保护的检查点不能退役",
+      "steps": [
+        "接收退役检查点输入并打开元数据事务",
+        "检查点保留锁优先于退役",
+        "退役检查点解除存储根"
+      ],
+      "verification": "python3 examples/field_walk.py retire",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "checkpoints",
+        "reach",
+        "reclaim"
+      ]
+    },
+    {
+      "id": "compare",
+      "name": "比较检查点",
+      "entry": "GET /api/checkpoints/compare",
+      "success": "依对象版本及内容区分变更类别",
+      "failure": "退役检查点不能作为比较输入",
+      "steps": [
+        "接收比较检查点输入并打开元数据事务",
+        "内容相同的再发布区别于无变更",
+        "依对象版本及内容区分变更类别"
+      ],
+      "verification": "python3 examples/field_walk.py compare",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "diff",
+        "checkpoints",
+        "versions"
+      ]
+    },
+    {
+      "id": "hold",
+      "name": "保护检查点",
+      "entry": "POST /api/checkpoints/{id}/holds",
+      "success": "命名保留锁独立叠加与解除",
+      "failure": "拒绝重复或未知锁操作",
+      "steps": [
+        "接收保护检查点输入并打开元数据事务",
+        "单个保护锁解除不得覆盖其他保护",
+        "命名保留锁独立叠加与解除"
+      ],
+      "verification": "python3 examples/field_walk.py hold",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "checkpoints",
+        "reach"
+      ]
+    },
+    {
+      "id": "abort",
+      "name": "中止上传",
+      "entry": "POST /api/uploads/{id}/abort",
+      "success": "关闭暂存并使独有块可回收",
+      "failure": "已发布会话不能中止",
+      "steps": [
+        "接收中止上传输入并打开元数据事务",
+        "与活跃上传共享的块继续受保护",
+        "关闭暂存并使独有块可回收"
+      ],
+      "verification": "python3 examples/field_walk.py abort",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "uploads",
+        "reach",
+        "reclaim"
+      ]
+    },
+    {
+      "id": "mirror",
+      "name": "补齐块副本",
+      "entry": "POST /api/checkpoints/{id}/mirror",
+      "success": "按清单唯一摘要计数和复制",
+      "failure": "无法验证源时如实计入失败",
+      "steps": [
+        "接收补齐块副本输入并打开元数据事务",
+        "仅可信源可用于副本写入",
+        "按清单唯一摘要计数和复制"
+      ],
+      "verification": "python3 examples/field_walk.py mirror",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "placement",
+        "checkpoints",
+        "blocks"
+      ]
+    },
+    {
+      "id": "scrub",
+      "name": "校验检查点",
+      "entry": "GET /api/checkpoints/{id}/scrub",
+      "success": "区分两份、单份或无有效字节",
+      "failure": "无法读取的块记录缺失与损坏区别",
+      "steps": [
+        "接收校验检查点输入并打开元数据事务",
+        "共享块校验结果联合决定多个对象可读性",
+        "区分两份、单份或无有效字节"
+      ],
+      "verification": "python3 examples/field_walk.py scrub",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "scrub",
+        "placement",
+        "blocks",
+        "versions"
+      ]
+    },
+    {
+      "id": "heal",
+      "name": "修复块位置",
+      "entry": "POST /api/heal",
+      "success": "从可信副本恢复指定位置",
+      "failure": "无可信来源时保持现场",
+      "steps": [
+        "接收修复块位置输入并打开元数据事务",
+        "坏副本不能被选作来源",
+        "从可信副本恢复指定位置"
+      ],
+      "verification": "python3 examples/field_walk.py heal",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "placement",
+        "blocks",
+        "reads"
+      ]
+    },
+    {
+      "id": "plan",
+      "name": "预览释放空间",
+      "entry": "POST /api/reclaim",
+      "success": "列出无根版本与无根块",
+      "failure": "可达块不进入删除集合",
+      "steps": [
+        "接收预览释放空间输入并打开元数据事务",
+        "存活版本、检查点、开放会话共同影响可达性",
+        "列出无根版本与无根块"
+      ],
+      "verification": "python3 examples/field_walk.py plan",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "reclaim",
+        "reach",
+        "blocks"
+      ]
+    },
+    {
+      "id": "sweep",
+      "name": "确认回收",
+      "entry": "POST /api/reclaim/{id}/apply",
+      "success": "重算计划候选集合后才执行",
+      "failure": "过期计划保持数据可读",
+      "steps": [
+        "接收确认回收输入并打开元数据事务",
+        "暂存会话或检查点变化时可使计划过期",
+        "重算计划候选集合后才执行"
+      ],
+      "verification": "python3 examples/field_walk.py sweep",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "reclaim",
+        "reach",
+        "blocks"
+      ]
+    },
+    {
+      "id": "usage",
+      "name": "测量存储占用",
+      "entry": "GET /api/usage",
+      "success": "分别统计逻辑、唯一及各盘物理字节",
+      "failure": "副本缺失时物理字节下降但逻辑字节不变",
+      "steps": [
+        "接收测量存储占用输入并打开元数据事务",
+        "共享块和副本不能按同一口径相加",
+        "分别统计逻辑、唯一及各盘物理字节"
+      ],
+      "verification": "python3 examples/field_walk.py usage",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "usage",
+        "reach",
+        "versions",
+        "blocks"
+      ]
+    },
+    {
+      "id": "bundle",
+      "name": "导出恢复 ZIP",
+      "entry": "GET /api/checkpoints/{id}/bundle",
+      "success": "冻结键空间生成带摘要的独立 ZIP",
+      "failure": "缺块和超出预算时拒绝生成 ZIP",
+      "steps": [
+        "接收导出恢复 ZIP输入并打开元数据事务",
+        "字节来自校验通过的主盘或镜像",
+        "冻结键空间生成带摘要的独立 ZIP"
+      ],
+      "verification": "python3 examples/field_walk.py bundle",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "bundle",
+        "checkpoints",
+        "reads",
+        "blocks"
+      ]
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "batch_transaction",
+      "capacity",
+      "concurrency",
+      "delete_removal",
+      "error_propagation",
+      "export_freeze",
+      "idempotency",
+      "lineage",
+      "policy_rules",
+      "recovery_rollback",
+      "resource_lifecycle",
+      "snapshot_consistency",
+      "versioning_audit"
+    ]
+  }
+}
