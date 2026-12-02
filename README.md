@@ -30,8 +30,19 @@ python3 -m lithvault --data .lithvault --port 8746
 | `/api/checkpoints/{id}/scrub`、`/bundle` | `GET` 校验盘位或下载带独立清单的恢复 ZIP。|
 | `/api/usage`、`/api/heal` | 查询用量或提交 `digest`、`target` 修复指定位置。|
 | `/api/reclaim`、`/api/reclaim/{id}/apply` | `POST` 预览回收或确认执行。|
+| `/api/reclaim/{id}/credential` | `GET` 导出该预览的回收凭据与交接材料 JSON。|
 
 冲突返回 `409`，范围错误返回 `416`，没有任何可信副本时返回 `503`。JSON 写入使用 `Content-Type: application/json`。
+
+## 离线复核回收凭据
+
+回收凭据把预览所用的目录状态和盘面清单各算出一个校验值，候选块组成默克尔根；这些校验值经可信渠道交接后，值班员没有原仓也能复核交接材料：重算候选版本、候选块和每盘可释放字节，材料缺一条保护引用或一个物理位置都会被拒绝。
+
+```sh
+python3 -m lithvault.credential verify 交接.json          # 整批复核
+python3 -m lithvault.credential extract 交接.json 块摘要 > 证据.json
+python3 -m lithvault.credential block 证据.json            # 同事单独复核争议块
+```
 
 ## 本地验证
 

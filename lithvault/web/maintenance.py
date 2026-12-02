@@ -1,4 +1,4 @@
-from .. import placement, reclaim, usage
+from .. import credential, placement, reclaim, usage
 from .response import json_data
 
 
@@ -20,3 +20,7 @@ def plan(store, request):
 
 def sweep(store, request, selected):
     return json_data(store.call(reclaim.sweep, selected, physical=True))
+
+
+def attest(store, request, selected):
+    return json_data(store.call(credential.issue, selected, physical=True))

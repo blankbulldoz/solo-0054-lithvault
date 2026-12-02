@@ -1,11 +1,13 @@
 """Exercise the HTTP entry points against real temporary block files."""
 import argparse
 from contextlib import contextmanager
+import copy
 from io import BytesIO
 import json
 from pathlib import Path
+import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from threading import Thread
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -13,7 +15,9 @@ from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lithvault import credential
 from lithvault.config import Layout
+from lithvault.errors import VaultError
 from lithvault.identity import digest
 from lithvault.server import Handler, Server
 from lithvault.store import Store
@@ -74,6 +78,14 @@ def read(call, key, expected=200, **options):
 
 def remove(call, key, version, expected=200):
     return post(call, '/objects/remove', {'key': key, 'version': version}, expected)
+
+
+def refused(action):
+    try:
+        action()
+    except VaultError:
+        return
+    raise AssertionError('被改动的交接材料应被拒绝')
 
 
 def seed(call):
@@ -229,9 +241,67 @@ def exercise(call, volumes, flow):
                 assert digest(data) == obj['sha256'] and data == read(call, obj['key'], version=obj['version'])
         volumes.path('mirror', shared).unlink()
         call(point + '/bundle', expected=503)
+    elif flow == 'credential':
+        post(call, point + '/retire')
+        first = post(call, '/reclaim', expected=201)
+        one = call(f"/reclaim/{first['id']}/credential")
+        post(call, f'/checkpoints/{after}/retire')
+        session = open_upload(call, C, 1)
+        stage(call, session, 0, NEW)
+        volumes.path('mirror', digest(TAIL)).unlink()
+        second = post(call, '/reclaim', expected=201)
+        two = call(f"/reclaim/{second['id']}/credential")
+        assert first['versions'] == second['versions'] == [a, b, c]
+        assert [x['digest'] for x in first['blocks']] == [x['digest'] for x in second['blocks']] == [digest(OLD)]
+        assert one['credential']['basis'] == two['credential']['basis']
+        assert one['credential']['root'] == two['credential']['root']
+        releasable = {'primary': len(OLD), 'mirror': len(OLD)}
+        assert one['credential']['releasable'] == two['credential']['releasable'] == releasable
+        assert one['credential']['catalog'] != two['credential']['catalog']
+        assert one['credential']['inventory'] != two['credential']['inventory']
+        for package in (one, two):
+            review = credential.verify(package)
+            assert review['versions'] == [a, b, c] and review['releasable'] == releasable
+        for package, section in ((one, 'checkpoints'), (two, 'uploads')):
+            broken = copy.deepcopy(package)
+            broken['material']['catalog'][section].pop()
+            refused(lambda: credential.verify(broken))
+        moved = copy.deepcopy(two)
+        del moved['material']['inventory'][digest(OLD)]['mirror']
+        refused(lambda: credential.verify(moved))
+        trimmed = copy.deepcopy(two)
+        trimmed['material']['candidates']['blocks'].clear()
+        refused(lambda: credential.verify(trimmed))
+        proof = credential.extract(two, digest(OLD))
+        assert credential.verify_block(proof)['block']['locations'] == releasable
+        refused(lambda: credential.extract(two, shared))
+        altered = copy.deepcopy(proof)
+        del altered['evidence']['block']['locations']['mirror']
+        refused(lambda: credential.verify_block(altered))
+        batch = len(json.dumps(two, ensure_ascii=False).encode())
+        single = len(json.dumps(proof, ensure_ascii=False).encode())
+        assert single < batch
+        root = Path(__file__).resolve().parents[1]
+        with NamedTemporaryFile('w', encoding='utf-8', suffix='.json', delete=False) as handle:
+            json.dump(two, handle, ensure_ascii=False)
+            handoff = Path(handle.name)
+        with NamedTemporaryFile('w', encoding='utf-8', suffix='.json', delete=False) as handle:
+            json.dump(proof, handle, ensure_ascii=False)
+            slip = Path(handle.name)
+        try:
+            out = subprocess.run([sys.executable, '-m', 'lithvault.credential', 'verify', str(handoff)],
+                                 capture_output=True, text=True, cwd=root)
+            assert out.returncode == 0 and json.loads(out.stdout)['releasable'] == releasable, out.stderr
+            out = subprocess.run([sys.executable, '-m', 'lithvault.credential', 'block', str(slip)],
+                                 capture_output=True, text=True, cwd=root)
+            assert out.returncode == 0 and json.loads(out.stdout)['block']['digest'] == digest(OLD), out.stderr
+        finally:
+            handoff.unlink()
+            slip.unlink()
+        print(f'credential：整批材料 {batch} 字节，单块证据 {single} 字节')
 
 
-FLOWS = ('stage','publish','read','remove','checkpoint','retire','compare','hold','abort','mirror','scrub','heal','plan','sweep','usage','bundle')
+FLOWS = ('stage','publish','read','remove','checkpoint','retire','compare','hold','abort','mirror','scrub','heal','plan','sweep','usage','bundle','credential')
 
 
 def main():

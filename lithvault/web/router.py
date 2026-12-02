@@ -30,6 +30,7 @@ API = [
     ('POST', '/heal', maintenance.heal),
     ('POST', '/reclaim', maintenance.plan),
     ('POST', r'/reclaim/([a-f0-9]{32})/apply', maintenance.sweep),
+    ('GET', r'/reclaim/([a-f0-9]{32})/credential', maintenance.attest),
 ]
 
 
