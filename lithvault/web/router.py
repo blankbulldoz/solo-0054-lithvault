@@ -2,6 +2,7 @@ from pathlib import Path
 import re
 
 from ..errors import Missing
+from . import delta as delta_api
 from . import maintenance, objects, snapshots
 from .response import Response
 
@@ -26,6 +27,10 @@ API = [
     ('POST', r'/checkpoints/([0-9]{1,18})/mirror', snapshots.mirror),
     ('GET', r'/checkpoints/([0-9]{1,18})/scrub', snapshots.inspect),
     ('GET', r'/checkpoints/([0-9]{1,18})/bundle', snapshots.export),
+    ('POST', '/delta/old-media', delta_api.export_old_media),
+    ('POST', '/delta/pack', delta_api.pack),
+    ('POST', '/delta/verify', delta_api.verify),
+    ('POST', '/delta/recover', delta_api.recover),
     ('GET', '/usage', maintenance.measure),
     ('POST', '/heal', maintenance.heal),
     ('POST', '/reclaim', maintenance.plan),

@@ -79,6 +79,10 @@
     {
       "workflow_id": "bundle",
       "command": "python3 examples/field_walk.py bundle"
+    },
+    {
+      "workflow_id": "delta",
+      "command": "python3 examples/field_walk.py delta"
     }
   ]
 }

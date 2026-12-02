@@ -14,10 +14,10 @@
 
 ## 实现边界
 
-`catalog.py` 持有元数据目录事务，`volumes.py` 对外部字节实施原子文件替换与内容校验。`uploads.py`、`versioning.py` 处理版本形成和命名空间，`checkpoints.py`、`diff.py` 维护冻结视图，`reads.py` 解析区间，`placement.py`、`scrub.py` 管理盘位，`reachability.py`、`reclaim.py` 和 `usage.py` 计算容量和可达性，`bundle.py` 导出离线恢复材料。需要读写物理字节的服务操作通过 `store.py` 与回收串行，避免查询元数据目录后对应块已在其他请求中被收走。
+`catalog.py` 持有元数据目录事务，`volumes.py` 对外部字节实施原子文件替换与内容校验。`uploads.py`、`versioning.py` 处理版本形成和命名空间，`checkpoints.py`、`diff.py` 维护冻结视图，`reads.py` 解析区间，`placement.py`、`scrub.py` 管理盘位，`reachability.py`、`reclaim.py` 和 `usage.py` 计算容量和可达性，`bundle.py` 导出离线恢复材料，`delta.py` 实现两次检查点之间的差量规划（旧完整对象换边界重切与旧块提取）、卷上限含随卷索引的多卷装箱、乱序卷引用核验和缺卷拒绝交付的离线恢复。需要读写物理字节的服务操作通过 `store.py` 与回收串行，避免查询元数据目录后对应块已在其他请求中被收走。
 
 工作台的三个视图对应对象版本、检查点和维护。会话分块和范围读取也有独立 HTTP 入口。只对可信本机用户开放，适用于单仓运维和本地演练。
 
 ## 验证
 
-`examples/field_walk.py` 通过独立临时仓和真实 HTTP 服务验证生产路径。每次新建一份样例元数据目录和双盘，不接触现有归档仓。命令和检查索引见 README 与运行配置。自动化测试套件暂缓。
+`examples/field_walk.py` 通过独立临时仓和真实 HTTP 服务验证生产路径。每次新建一份样例元数据目录和双盘，不接触现有归档仓。命令和检查索引见 README 与运行配置。`delta` 工作流与 `tests/test_delta.py` 用两次检查点验证差量多卷的跨卷共享、乱序接收、缺卷拦截、峰值空间预算和卷上限包含随卷索引。自动化测试套件暂缓。
