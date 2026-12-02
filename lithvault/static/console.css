@@ -51,6 +51,11 @@ th, td { padding: 9px 11px; border-bottom: 1px solid #e2eae6; }
 dialog { width: min(500px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 9px; padding: 22px; color: var(--ink); }
 dialog::backdrop { background: #122a2666; }
 dialog form { display: grid; gap: 14px; }
+.migration-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; }
+#migration-status .actions { margin-top: 12px; }
+#migration-status table { font-size: 13px; }
+#migration-status td { white-space: nowrap; }
+#migration-status p { font-size: 13px; line-height: 1.6; }
 @media (max-width: 720px) {
   main { width: calc(100% - 24px); margin-top: 24px; }
   .topbar { padding-inline: 12px; gap: 10px; }

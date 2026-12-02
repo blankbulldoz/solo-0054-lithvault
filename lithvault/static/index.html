@@ -58,6 +58,9 @@
       <div class="subpanel"><h2>副本修复</h2><p>以校验通过的另一份副本修复指定块。可从检查点校验结果获取完整摘要。</p>
         <form id="heal-form" class="inline"><label>块 SHA-256<input name="digest" required minlength="64" maxlength="64" pattern="[a-f0-9]{64}" autocomplete="off"></label><label>目标盘<select name="target"><option value="primary">主盘</option><option value="mirror">镜像盘</option></select></label><button class="secondary">修复副本</button></form>
       </div>
+      <div class="subpanel"><h2>块目录布局迁移</h2><p>块文件按摘要前两位分目录，可逐盘升级为前四位；主盘与镜像盘独立推进，支持中断续跑与原地切回旧布局。迁移期间读取、巡检、回收照常，占用按实际物理文件计数。</p>
+        <div id="migration-status"><p class="empty">正在读取迁移状态…</p></div>
+      </div>
     </section>
     <p id="feedback" role="status" aria-live="polite" hidden></p>
   </main>

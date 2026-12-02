@@ -2,6 +2,7 @@ from .catalog import records
 from .checkpoints import active
 from .errors import Unavailable, VaultError
 from .identity import block_id
+from .migration import write_prefix
 
 
 def closure(db, selected):
@@ -20,7 +21,7 @@ def mirror(db, volumes, selected):
         if target.state == 'valid':
             state = 'present'
         elif source.state == 'valid':
-            volumes.put('mirror', key, source.data)
+            volumes.put('mirror', key, source.data, prefix_len=write_prefix(db, 'mirror'))
             state = 'copied'
         else:
             state = 'unavailable'
@@ -38,5 +39,5 @@ def heal(db, volumes, key, target):
     probe = volumes.probe(source, key)
     if probe.state != 'valid':
         raise Unavailable('没有可信来源，无法修复')
-    volumes.put(target, key, probe.data)
+    volumes.put(target, key, probe.data, prefix_len=write_prefix(db, target))
     return {'state': 'healed', 'target': target, 'source': source}

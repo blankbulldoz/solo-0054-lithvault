@@ -2,6 +2,7 @@ from .catalog import records
 from .config import BLOCK_LIMIT, OBJECT_LIMIT, PART_LIMIT
 from .errors import Conflict, Missing, VaultError
 from .identity import digest, key_name, token
+from .migration import write_prefix
 from .versioning import head, write_version
 
 
@@ -31,7 +32,7 @@ def stage(db, volumes, session, ordinal, payload):
     prior = db.execute('SELECT digest FROM upload_parts WHERE upload=? AND ordinal=?', (session, ordinal)).fetchone()
     if prior and prior['digest'] != key:
         raise Conflict('该位置已收到不同的内容')
-    volumes.put('primary', key, payload)
+    volumes.put('primary', key, payload, prefix_len=write_prefix(db, 'primary'))
     db.execute('INSERT OR IGNORE INTO blocks VALUES(?,?)', (key, len(payload)))
     db.execute('INSERT OR IGNORE INTO upload_parts VALUES(?,?,?)', (session, ordinal, key))
     return {'ordinal': ordinal, 'digest': key, 'duplicate': prior is not None}

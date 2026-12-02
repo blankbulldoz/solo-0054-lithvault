@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 
 from ..errors import Missing
-from . import maintenance, objects, snapshots
+from . import maintenance, migration as migration_api, objects, snapshots
 from .response import Response
 
 STATIC = Path(__file__).resolve().parents[1] / 'static'
@@ -30,6 +30,10 @@ API = [
     ('POST', '/heal', maintenance.heal),
     ('POST', '/reclaim', maintenance.plan),
     ('POST', r'/reclaim/([a-f0-9]{32})/apply', maintenance.sweep),
+    ('GET', '/migration', migration_api.status),
+    ('POST', '/migration/start', migration_api.start),
+    ('POST', '/migration/resume', migration_api.resume),
+    ('POST', '/migration/rollback', migration_api.rollback),
 ]
 
 
