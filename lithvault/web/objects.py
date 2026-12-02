@@ -10,11 +10,11 @@ def open_upload(store, request):
 
 
 def stage(store, request, session, number):
-    return json_data(store.call(uploads.stage, session, integer(number), request.body(BLOCK_LIMIT), physical=True))
+    return json_data(store.call(uploads.stage, session, integer(number), request.body(BLOCK_LIMIT), write=True, physical=True))
 
 
 def publish(store, request, session):
-    return json_data(store.call(uploads.publish, session, physical=True))
+    return json_data(store.call(uploads.publish, session, write=True, physical=True))
 
 
 def inspect_upload(store, request, session):

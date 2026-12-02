@@ -34,7 +34,7 @@ def compare(store, request):
 
 
 def mirror(store, request, selected):
-    return json_data(store.call(placement.mirror, selected, physical=True))
+    return json_data(store.call(placement.mirror, selected, write=True, physical=True))
 
 
 def inspect(store, request, selected):

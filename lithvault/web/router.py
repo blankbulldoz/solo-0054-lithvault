@@ -27,6 +27,7 @@ API = [
     ('GET', r'/checkpoints/([0-9]{1,18})/scrub', snapshots.inspect),
     ('GET', r'/checkpoints/([0-9]{1,18})/bundle', snapshots.export),
     ('GET', '/usage', maintenance.measure),
+    ('GET', '/takeover', maintenance.takeover),
     ('POST', '/heal', maintenance.heal),
     ('POST', '/reclaim', maintenance.plan),
     ('POST', r'/reclaim/([a-f0-9]{32})/apply', maintenance.sweep),
