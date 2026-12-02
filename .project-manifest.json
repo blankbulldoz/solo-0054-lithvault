@@ -91,6 +91,12 @@
       "name": "恢复 ZIP",
       "path": "lithvault/bundle.py",
       "responsibility": "离线清单、恢复数据与额度"
+    },
+    {
+      "id": "merge",
+      "name": "三方合成预览与确认",
+      "path": "lithvault/merge.py",
+      "responsibility": "共同基础与两侧后续检查点的逐键依据、人工选择、前置条件核验与冻结"
     }
   ],
   "workflows": [
@@ -385,6 +391,31 @@
         "reclaim",
         "reach",
         "blocks"
+      ]
+    },
+    {
+      "id": "merge",
+      "name": "合成恢复点预览与确认",
+      "entry": "POST /api/merges",
+      "success": "逐键列出三方版本依据，人工解决全部冲突后冻结为独立检查点",
+      "failure": "未决冲突、前置条件失效或源块不可读时拒绝确认并要求重新预览",
+      "steps": [
+        "接收基础、左右检查点与合成名称并打开元数据事务",
+        "计算每键内容摘要与分块依据，登记冲突与自动选择",
+        "人工选择左右保留并重算源清单、状态和退役申请",
+        "确认后写入新检查点成员，不复制字节也不新建版本"
+      ],
+      "verification": "python3 examples/field_walk.py merge",
+      "module_ids": [
+        "http",
+        "catalog",
+        "store",
+        "checkpoints",
+        "merge",
+        "versions",
+        "reads",
+        "blocks",
+        "reach"
       ]
     },
     {

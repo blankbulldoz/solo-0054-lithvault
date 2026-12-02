@@ -229,9 +229,106 @@ def exercise(call, volumes, flow):
                 assert digest(data) == obj['sha256'] and data == read(call, obj['key'], version=obj['version'])
         volumes.path('mirror', shared).unlink()
         call(point + '/bundle', expected=503)
+    elif flow == 'merge':
+        merge_flow(call, volumes, a, b, c, before, later, after)
 
 
-FLOWS = ('stage','publish','read','remove','checkpoint','retire','compare','hold','abort','mirror','scrub','heal','plan','sweep','usage','bundle')
+def merge_flow(call, volumes, a, b, c, before, later, after):
+    """删除/修改冲突、相同字节不同分块、预览后外部退役申请以及合成后回收。"""
+    revised = b'ember' * 300
+    # 左班次：A 记录删除标记；B 以单块重传同样字节（分块方式与基础不同）。
+    remove(call, A, later)
+    reserve_b = publish(call, B, [SHARED + TAIL])
+    left = freeze(call, '左班次')
+    # 右班次：A 重新发布为修改后的内容；B 再以另一种分块重传同样字节。
+    modify_a = publish(call, A, [SHARED, revised])
+    reserve_b2 = publish(call, B, [SHARED, TAIL[:900], TAIL[900:]])
+    right = freeze(call, '右班次')
+    assert left != right and before not in (left, right)
+    call(f'/merges/{left}/report', expected=404)
+
+    preview = post(call, '/merges', {'base': before, 'left': left, 'right': right,
+                                     'name': '合成恢复点', 'created_by': '甲班员'}, 201)
+    assert preview['status'] == 'open' and preview['complete'] is False and preview['unresolved'] == 1
+    route = {item['key']: item for item in preview['items']}
+    assert route[A]['category'] == 'conflict' and route[A]['conflict_kind'] == 'delete_modify'
+    assert route[A]['left']['state'] == 'absent' and route[A]['right']['version'] == modify_a
+    assert route[B]['category'] == 'equivalent'
+    assert route[B]['left']['version'] == reserve_b and route[B]['right']['version'] == reserve_b2
+    assert route[B]['left']['content'] == route[B]['right']['content'] != route[B]['left']['signature']
+    assert route[B]['chosen_version'] == max(reserve_b, reserve_b2)
+    assert route[C]['category'] == 'deleted'
+    assert all(item['reason'] for item in preview['items'])
+
+    # 未决冲突不能交付成完整的点。
+    post(call, f"/merges/{preview['id']}/confirm", {'confirmed_by': '乙班员'}, 409)
+    # 人工选择：保留右侧修改后的 A。
+    resolved = post(call, f"/merges/{preview['id']}/resolve",
+                    {'key': A, 'side': 'right', 'reason': '右班次北岭为现场校验后的修订版'})
+    assert resolved['unresolved'] == 0 and resolved['complete'] is True
+    post(call, f"/merges/{preview['id']}/resolve",
+         {'key': B, 'side': 'left', 'reason': '不应改写自动等价选择'}, 409)
+
+    # 预览之后另一组人申请退役共同基础：确认必须明确拒绝，并提示重新预览。
+    request = post(call, f'/checkpoints/{before}/retire-requests',
+                   {'initiator': '介质组', 'reason': '计划更换基线介质'}, 201)
+    assert request['requests'][0]['initiator'] == '介质组'
+    post(call, f'/checkpoints/{before}/retire-requests',
+         {'initiator': '介质组', 'reason': '重复申请'}, 409)
+    post(call, f"/merges/{preview['id']}/confirm", {'confirmed_by': '乙班员'}, 409)
+    after_request = call(f"/merges/{preview['id']}")
+    assert after_request['status'] == 'open' and after_request['stale'] is True
+    listing = {row['id']: row for row in call('/merges')}
+    assert listing[preview['id']]['stale'] is True
+
+    # 重新预览后前置条件重新冻结，人工选择重做一遍。
+    fresh = post(call, '/merges', {'base': before, 'left': left, 'right': right,
+                                   'name': '合成恢复点', 'created_by': '甲班员'}, 201)
+    assert fresh['basis'] != preview['basis']
+    report = call(f"/merges/{fresh['id']}/report")
+    assert report['format'] == 1 and report['sources']['sources'][0]['retire_requests'][0]['initiator'] == '介质组'
+    post(call, f"/merges/{fresh['id']}/resolve",
+         {'key': A, 'side': 'right', 'reason': '右班次北岭为现场校验后的修订版'})
+    confirmed = post(call, f"/merges/{fresh['id']}/confirm",
+                     {'confirmed_by': '乙班员', 'resolutions': [
+                         {'key': A, 'side': 'right', 'reason': '右班次北岭为现场校验后的修订版'}]})
+    point = confirmed['checkpoint']['id']
+    assert confirmed['objects'] == 2 and confirmed['versions_created'] == 0
+    assert call(f"/merges/{fresh['id']}")['status'] == 'applied'
+    assert post(call, f"/merges/{fresh['id']}/confirm", {'confirmed_by': '乙班员'})['checkpoint']['id'] == point
+
+    objects = {row['key']: row for row in call(f'/checkpoints/{point}')['objects']}
+    assert objects[A]['id'] == modify_a and objects[B]['id'] == max(reserve_b, reserve_b2)
+    assert C not in objects
+    assert read(call, A, version=modify_a) == SHARED + revised
+    assert read(call, B, version=objects[B]['id']) == SHARED + TAIL
+
+    # 源检查点退役并执行常规回收。
+    for source in (before, left, right):
+        post(call, f'/checkpoints/{source}/retire')
+    plan = post(call, '/reclaim', expected=201)
+    chosen_blocks = {digest(SHARED), digest(revised), digest(TAIL), digest(TAIL[:900]), digest(TAIL[900:])}
+    assert chosen_blocks.isdisjoint({row['digest'] for row in plan['blocks']})
+    post(call, f"/reclaim/{plan['id']}/apply")
+    assert call(f'/checkpoints/{left}', expected=409)
+
+    # 合成点独立可读，最终版本来历与下载字节一致。
+    assert {row['key']: row['id'] for row in call(f'/checkpoints/{point}')['objects']} == {
+        A: modify_a, B: objects[B]['id']}
+    for key, expected in ((A, SHARED + revised), (B, SHARED + TAIL)):
+        data = read(call, key, version=objects[key]['id'])
+        assert data == expected and digest(data) == digest(expected)
+    volumes.path('primary', digest(SHARED)).unlink()
+    assert read(call, A, version=modify_a) == SHARED + revised
+    with ZipFile(BytesIO(call(f'/checkpoints/{point}/bundle'))) as archive:
+        manifest = json.loads(archive.read('manifest.json'))
+        assert manifest['format'] == 1 and len(manifest['objects']) == 2
+        for obj in manifest['objects']:
+            data = archive.read(obj['path'])
+            assert digest(data) == obj['sha256'] and obj['bytes'] == len(data)
+
+
+FLOWS = ('stage','publish','read','remove','checkpoint','retire','compare','hold','abort','mirror','scrub','heal','plan','sweep','usage','bundle','merge')
 
 
 def main():

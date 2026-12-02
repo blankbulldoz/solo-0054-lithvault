@@ -14,7 +14,18 @@ def freeze(store, request):
 def detail(store, request, selected):
     with store.catalog.session() as db:
         return json_data({**checkpoints.active(db, selected), 'objects': checkpoints.items(db, selected),
-                          'locks': checkpoints.locks(db, selected)})
+                          'locks': checkpoints.locks(db, selected),
+                          'retire_requests': checkpoints.requests(db, selected)})
+
+
+def request_retire(store, request, selected):
+    data = request.json()
+    return json_data(store.call(checkpoints.request_retire, selected, data.get('initiator'),
+                                data.get('reason'), write=True), 201)
+
+
+def retire_requests(store, request, selected):
+    return json_data(store.call(checkpoints.requests, selected))
 
 
 def retire(store, request, selected):

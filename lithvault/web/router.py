@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 
 from ..errors import Missing
-from . import maintenance, objects, snapshots
+from . import maintenance, merges, objects, snapshots
 from .response import Response
 
 STATIC = Path(__file__).resolve().parents[1] / 'static'
@@ -22,6 +22,8 @@ API = [
     ('GET', '/checkpoints/compare', snapshots.compare),
     ('GET', r'/checkpoints/([0-9]{1,18})', snapshots.detail),
     ('POST', r'/checkpoints/([0-9]{1,18})/retire', snapshots.retire),
+    ('POST', r'/checkpoints/([0-9]{1,18})/retire-requests', snapshots.request_retire),
+    ('GET', r'/checkpoints/([0-9]{1,18})/retire-requests', snapshots.retire_requests),
     ('POST', r'/checkpoints/([0-9]{1,18})/holds', snapshots.hold),
     ('POST', r'/checkpoints/([0-9]{1,18})/mirror', snapshots.mirror),
     ('GET', r'/checkpoints/([0-9]{1,18})/scrub', snapshots.inspect),
@@ -30,6 +32,12 @@ API = [
     ('POST', '/heal', maintenance.heal),
     ('POST', '/reclaim', maintenance.plan),
     ('POST', r'/reclaim/([a-f0-9]{32})/apply', maintenance.sweep),
+    ('GET', '/merges', merges.list_merges),
+    ('POST', '/merges', merges.preview),
+    ('GET', r'/merges/([a-f0-9]{32})', merges.detail),
+    ('GET', r'/merges/([a-f0-9]{32})/report', merges.report),
+    ('POST', r'/merges/([a-f0-9]{32})/resolve', merges.resolve),
+    ('POST', r'/merges/([a-f0-9]{32})/confirm', merges.confirm),
 ]
 
 

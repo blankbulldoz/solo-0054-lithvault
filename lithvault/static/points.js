@@ -56,14 +56,38 @@ async function detail(id, refresh) {
       await refresh();
     }));
   }
-  root.replaceChildren(node('h3', row.name), node('p', `${row.objects.length} 个冻结对象 · ${row.locks.length} 个保留锁`), toolbar, listing, form, result);
+  const requestForm = node('form', undefined, 'inline');
+  const requester = node('input');
+  requester.required = true;
+  requester.maxLength = 80;
+  requester.placeholder = '申请人或班组';
+  requester.setAttribute('aria-label', '退役申请人');
+  const reason = node('input');
+  reason.maxLength = 240;
+  reason.placeholder = '申请说明（可选）';
+  reason.setAttribute('aria-label', '退役申请说明');
+  const request = node('button', '提交退役申请', 'quiet');
+  requestForm.append(requester, reason, request);
+  requestForm.onsubmit = (event) => {
+    event.preventDefault();
+    run(request, async () => {
+      await post(`/checkpoints/${id}/retire-requests`, { initiator: requester.value, reason: reason.value });
+      notice('退役申请已登记；基于该检查点的合成预览需要重新生成');
+      await detail(id, refresh);
+      await refresh();
+    });
+  };
+  const requestRows = (row.retire_requests ?? []).map((r) => [`${r.initiator}${r.reason ? ` · ${r.reason}` : ''}`, r.requested_at]);
+  const requestTable = node('div');
+  table(requestTable, ['退役申请', '提交时间'], requestRows, '尚无退役申请');
+  root.replaceChildren(node('h3', row.name), node('p', `${row.objects.length} 个冻结对象 · ${row.locks.length} 个保留锁 · ${requestRows.length} 个退役申请`), toolbar, listing, form, requestForm, requestTable, result);
   table(listing, ['对象键', '冻结版本', '逻辑大小', '操作'], row.objects.map((o) => [o.key, `v${o.id}`, size(o.bytes), download('下载', query('/api/objects/content', { key: o.key, version: o.id }))]), '这个检查点没有可见对象');
 }
 
 export async function renderPoints(refresh) {
   const rows = await api('/checkpoints');
-  table(select('#point-table'), ['名称', '状态', '对象版本数', '保留锁', '操作'], rows.map((row) => [
-    row.name, badge(row.status === 'active' ? '生效' : '已退役', row.status !== 'active'), row.items, row.locks,
+  table(select('#point-table'), ['名称', '状态', '对象版本数', '保留锁', '退役申请', '操作'], rows.map((row) => [
+    row.name, badge(row.status === 'active' ? '生效' : '已退役', row.status !== 'active'), row.items, row.locks, row.requests ?? 0,
     row.status === 'active' ? button('打开', (e) => run(e.currentTarget, () => detail(row.id, refresh))) : '—',
   ]), '仓内还没有检查点。');
   for (const drop of document.querySelectorAll('#compare-form select')) {

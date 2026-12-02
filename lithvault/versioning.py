@@ -11,7 +11,7 @@ def head(db, key):
 def write_version(db, key, blocks, *, deleted=False):
     total = sum(row['size'] for row in blocks)
     signature = fingerprint([(row['digest'], row['size']) for row in blocks])
-    version = db.execute('INSERT INTO versions(key,bytes,signature,deleted) VALUES(?,?,?,?)',
+    version = db.execute('INSERT INTO versions(key,bytes,signature,content,deleted) VALUES(?,?,?,NULL,?)',
                          (key, total, signature, int(deleted))).lastrowid
     db.executemany('INSERT INTO version_blocks VALUES(?,?,?)',
                    [(version, index, block['digest']) for index, block in enumerate(blocks)])

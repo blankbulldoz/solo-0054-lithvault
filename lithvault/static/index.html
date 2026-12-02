@@ -51,6 +51,19 @@
         <button class="secondary">比较检查点</button>
       </form>
       <div id="point-compare"></div>
+      <div class="subpanel">
+        <div class="section-title"><div><h2>合成恢复点</h2><p>以共同基础检查点和左右两份后续检查点生成离线预览；冲突需要人工选择后才能确认。合成只引用已有版本，不复制字节。</p></div></div>
+        <form id="merge-form" class="inline">
+          <label>共同基础<select name="base" required></select></label>
+          <label>左侧后续<select name="left" required></select></label>
+          <label>右侧后续<select name="right" required></select></label>
+          <label>新检查点名称<input name="name" required maxlength="80" placeholder="合成恢复点"></label>
+          <label>预览人<input name="created_by" maxlength="80" placeholder="值班员"></label>
+          <button class="primary">生成冲突预览</button>
+        </form>
+        <div id="merge-list"></div>
+        <div id="merge-detail" class="subpanel" hidden></div>
+      </div>
     </section>
     <section id="maintenance" role="tabpanel" aria-labelledby="tab-maintenance" class="panel workspace" hidden>
       <div class="section-title"><div><h2>空间回收</h2><p>先预览可回收的版本和块，再确认删除范围。</p></div><button class="primary" id="plan">预览回收</button></div>

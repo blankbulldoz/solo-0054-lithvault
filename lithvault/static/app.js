@@ -2,11 +2,12 @@ import { notice, run, select } from './components.js';
 import { bindUpload, renderObjects } from './objects.js';
 import { bindPoints, renderPoints } from './points.js';
 import { bindMaintenance, renderUsage } from './maintenance.js';
+import { bindMerges, renderMerges } from './merges.js';
 
 async function refresh() {
   const connection = select('#connection');
   try {
-    await Promise.all([renderUsage(), renderObjects(refresh), renderPoints(refresh)]);
+    await Promise.all([renderUsage(), renderObjects(refresh), renderPoints(refresh), renderMerges(refresh)]);
     connection.textContent = '归档仓在线';
     delete connection.dataset.offline;
   } catch (error) {
@@ -40,4 +41,5 @@ select('#refresh').onclick = (event) => run(event.currentTarget, refresh);
 bindUpload(refresh);
 bindPoints(refresh);
 bindMaintenance(refresh);
+bindMerges(refresh);
 refresh().catch((error) => notice(error.message, true));
