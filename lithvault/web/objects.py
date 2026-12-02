@@ -6,7 +6,17 @@ from .response import download, json_data
 
 def open_upload(store, request):
     data = request.json()
-    return json_data(store.call(uploads.open_session, data.get('key'), data.get('count'), write=True), 201)
+    session = store.call(
+        uploads.open_session,
+        data.get('key'), data.get('count'),
+        size=data.get('size'), chunks=data.get('chunks'),
+        file_name=data.get('file_name'), inherit=data.get('inherit'),
+        write=True)
+    return json_data(session, 201)
+
+
+def list_uploads(store, request):
+    return json_data(store.call(uploads.list_sessions, request.query('status')))
 
 
 def stage(store, request, session, number):
@@ -18,8 +28,7 @@ def publish(store, request, session):
 
 
 def inspect_upload(store, request, session):
-    with store.catalog.session() as db:
-        return json_data({**uploads.get(db, session), 'parts': uploads.parts(db, session)})
+    return json_data(store.call(uploads.inspect, session))
 
 
 def abort(store, request, session):

@@ -132,6 +132,49 @@ def exercise(call, volumes, flow):
         assert read(call, A) == TAIL and other > later
         repeat = open_upload(call, A, 0)
         assert post(call, f'/uploads/{repeat}/publish') == post(call, f'/uploads/{repeat}/publish')
+    elif flow == 'resume':
+        key = '演示/续传.bin'
+        chunk = 4096
+
+        def piece(i, changed=False):
+            value = bytes([0x50 + i]) * (chunk - 32) + f'ordinal-{i}'.encode().ljust(32, b'-')
+            if changed:
+                value = bytearray(value)
+                value[12] ^= 0xFF
+                value = bytes(value)
+            return value
+
+        pieces = [piece(i) for i in range(4)]
+        manifest = [{'digest': digest(p), 'size': len(p)} for p in pieces]
+        baseline = publish(call, key, [b'baseline-head-bytes' * 20])
+        session = post(call, '/uploads', {'key': key, 'count': 4, 'size': 4 * chunk,
+                                          'file_name': '续传.bin', 'chunks': manifest}, 201)['id']
+        view = call(f'/uploads/{session}')
+        assert view['base'] == baseline and view['missing_ordinals'] == [0, 1, 2, 3]
+        stage(call, session, 0, pieces[0])
+        stage(call, session, 1, pieces[1])
+        wrong = piece(2, changed=True)
+        rejected = stage(call, session, 2, wrong, 409)
+        assert '清单' in rejected['error']
+        snapshot = call(f'/uploads/{session}')
+        assert snapshot['verified_ordinals'] == [0, 1] and snapshot['missing_ordinals'] == [2, 3]
+        assert not volumes.path('primary', digest(wrong)).exists()
+        colleague = publish(call, key, [b'colleague-new-generation' * 40])
+        stale = post(call, f'/uploads/{session}/publish', expected=409)
+        assert '对象头已换代' in stale['error']
+        assert read(call, key) == b'colleague-new-generation' * 40
+        carried = post(call, '/uploads', {'key': key, 'count': 4, 'size': 4 * chunk,
+                                           'chunks': manifest, 'inherit': session}, 201)
+        assert carried['base'] == colleague and carried['verified_ordinals'] == [0, 1]
+        assert carried['missing_ordinals'] == [2, 3]
+        new_session = carried['id']
+        stage(call, new_session, 2, pieces[2])
+        stage(call, new_session, 3, pieces[3])
+        version = post(call, f'/uploads/{new_session}/publish')['version']
+        assert version > colleague
+        assert read(call, key) == b''.join(pieces)
+        assert read(call, key, version=baseline) == b'baseline-head-bytes' * 20
+        assert any(row['id'] == session for row in call('/uploads?status=open'))
     elif flow == 'read':
         volumes.path('primary', shared).write_bytes(b'damaged')
         assert read(call, A, version=a, start=len(SHARED)-2, end=len(SHARED)+3) == SHARED[-2:] + OLD[:3]
@@ -231,7 +274,7 @@ def exercise(call, volumes, flow):
         call(point + '/bundle', expected=503)
 
 
-FLOWS = ('stage','publish','read','remove','checkpoint','retire','compare','hold','abort','mirror','scrub','heal','plan','sweep','usage','bundle')
+FLOWS = ('stage','publish','resume','read','remove','checkpoint','retire','compare','hold','abort','mirror','scrub','heal','plan','sweep','usage','bundle')
 
 
 def main():

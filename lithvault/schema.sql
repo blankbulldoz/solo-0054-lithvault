@@ -18,8 +18,13 @@ CREATE TABLE IF NOT EXISTS heads (
 CREATE TABLE IF NOT EXISTS uploads (
     id TEXT PRIMARY KEY, key TEXT NOT NULL, base INTEGER NOT NULL, count INTEGER NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('open','published','aborted')),
-    result INTEGER
+    result INTEGER,
+    size INTEGER,
+    file_name TEXT,
+    manifest TEXT,
+    created_at INTEGER
 );
+CREATE INDEX IF NOT EXISTS uploads_status ON uploads(status);
 CREATE TABLE IF NOT EXISTS upload_parts (
     upload TEXT NOT NULL REFERENCES uploads(id), ordinal INTEGER NOT NULL,
     digest TEXT NOT NULL REFERENCES blocks(digest), PRIMARY KEY(upload, ordinal)

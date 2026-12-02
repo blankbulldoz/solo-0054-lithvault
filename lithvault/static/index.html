@@ -27,13 +27,16 @@
     </nav>
     <section id="objects" role="tabpanel" aria-labelledby="tab-objects" class="panel workspace">
       <div class="section-title"><div><h2>对象版本</h2><p>按对象键查看当前版本与发布历史。</p></div><button class="primary" id="show-upload">上传对象</button></div>
-      <p class="notice" id="upload-session" hidden></p>
+      <div id="resume-board" aria-label="未完成上传的续传工作台">
+        <div id="resume-list"></div>
+        <div id="resume-detail" hidden></div>
+      </div>
       <dialog id="upload-dialog">
         <form id="upload-form">
           <div class="section-title"><h2>上传对象</h2><button type="button" class="quiet" id="close-upload">关闭</button></div>
           <label>对象键<input name="key" placeholder="例如 测绘/北岭.bin" required maxlength="240"></label>
           <label>选择二进制数据<input name="file" type="file" required></label>
-          <p>文件上限 8 MiB。发布完成前，当前版本继续可读。</p>
+          <p>文件上限 8 MiB，每块 256 KiB；建会话时登记逐块 SHA-256 清单。断网、应答丢失或关闭页面后，可在下方“未完成的上传”接回原会话：已验真块不重发，选错同名同大小文件会被清单拦截，对象头换代后需基于新头另开会话。</p>
           <button type="submit" class="primary">分块上传并发布</button>
         </form>
       </dialog>

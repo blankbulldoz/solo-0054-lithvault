@@ -2,11 +2,17 @@ import { notice, run, select } from './components.js';
 import { bindUpload, renderObjects } from './objects.js';
 import { bindPoints, renderPoints } from './points.js';
 import { bindMaintenance, renderUsage } from './maintenance.js';
+import { bindResumeBoard, renderResumeList } from './resume.js';
 
 async function refresh() {
   const connection = select('#connection');
   try {
-    await Promise.all([renderUsage(), renderObjects(refresh), renderPoints(refresh)]);
+    await Promise.all([
+      renderUsage(),
+      renderObjects(refresh),
+      renderPoints(refresh),
+      renderResumeList().catch(() => {}),
+    ]);
     connection.textContent = '归档仓在线';
     delete connection.dataset.offline;
   } catch (error) {
@@ -38,6 +44,7 @@ for (const [index, tab] of tabs.entries()) {
 }
 select('#refresh').onclick = (event) => run(event.currentTarget, refresh);
 bindUpload(refresh);
+bindResumeBoard(refresh);
 bindPoints(refresh);
 bindMaintenance(refresh);
 refresh().catch((error) => notice(error.message, true));

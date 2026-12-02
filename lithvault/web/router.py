@@ -9,6 +9,7 @@ STATIC = Path(__file__).resolve().parents[1] / 'static'
 MIMES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8'}
 API = [
     ('POST', '/uploads', objects.open_upload),
+    ('GET', '/uploads', objects.list_uploads),
     ('GET', r'/uploads/([a-f0-9]{32})', objects.inspect_upload),
     ('PUT', r'/uploads/([a-f0-9]{32})/parts/([0-9]{1,3})', objects.stage),
     ('POST', r'/uploads/([a-f0-9]{32})/publish', objects.publish),
